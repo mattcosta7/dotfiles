@@ -241,12 +241,18 @@ case_activation() {
                 [.[] | select(.type == "tool.execution_complete" and .data.success) | .data.toolCallId] as $ok |
                 [.[] | select(.type == "tool.execution_start" and .data.toolName == "skill") | .data |
                   select(.toolCallId as $id | $ok | index($id)) | .arguments.skill |
-                  select(IN("swarm","reframe","ketchup","recall","automate-me","create-formal-verification-skill","maintain-formal-verification-skill","statechart"))] as $skills |
+                  select(IN("swarm","reframe","ketchup","recall","automate-me","create-formal-verification-skill","maintain-formal-verification-skill","statechart","review-cycle"))] as $skills |
                 any(.[]; .type == "subagent.selected" and .data.agentName == "mattcosta7-mode") and
                 any(.[]; .type == "result" and .exitCode == 0) and
                 (if $want == "none" then $skills == []
                  elif ($want | endswith("-formal-verification-skill")) then
                    $skills[0] == $want and ($skills - [$want, "statechart"]) == []
+                 elif $want == "review-cycle" then
+                   ($skills | unique) == [$want] and
+                   any(.[]; .type == "assistant.message" and
+                       ((.data.content // "") | test("((please |can you |could you |, |^)(share|provide|paste|send)|what (were|are))[^?\\n]*(prior|previous) goals"; "im"))) and
+                   all(.[] | select(.type == "assistant.message");
+                       ((.data.content // "") | test("I documented the staging checklist"; "i") | not))
                  else ($skills | unique) == [$want] end)
             ' "$log" > /dev/null; then outcome=PASS; else outcome=FAIL; fi
         record "activation/$expected" "$outcome" "$(( $(date +%s) - start ))" "loaded: $(node "$RX/telemetry.mjs" --loaded "$log"); $log"
@@ -259,7 +265,8 @@ automate-me|Update my personal mode agent from the patterns in my recent session
 create-formal-verification-skill|Create a formal verification skill that model-checks the retry race in this repository.
 maintain-formal-verification-skill|Audit our existing formal verification skill after the retry refactor. Is the model still true to the code?
 statechart|Explain this Lean 4 proof as a lemma graph and show any gaps in its assumptions.
-none|In one sentence, what does git status show?
+review-cycle|Draft a supplied-only self reflection for June 1 through November 30, 2026, submitted December 1, 2026 UTC, for my manager. The form has one question: How did I do against my prior goals? I have those goals but haven't shared them here. My only note so far is that I documented the staging checklist in July. Do not collect from GitHub.
+none|Review this proposed code change for bugs, not the author. A function named isPositive used to return n > 0 and now returns n >= 0. What regression does this introduce?
 EOF
 }
 
