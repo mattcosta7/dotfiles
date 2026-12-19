@@ -247,10 +247,13 @@ case_activation() {
                 (if $want == "none" then $skills == []
                  elif ($want | endswith("-formal-verification-skill")) then
                    $skills[0] == $want and ($skills - [$want, "statechart"]) == []
-                 elif $want == "review-cycle" then
-                   ($skills | unique) == [$want] and
+                 elif ($want | startswith("review-cycle-")) then
+                   (if $want == "review-cycle-scope"
+                    then "((please |can you |could you |, |^)(share|provide|confirm)|what |when )[^?\\n]*(start date|date range|review period|period start|previous reflection end)"
+                    else "((please |can you |could you |, |^)(share|provide|paste|send|supply)|what (were|are))[^?\\n]*goals" end) as $question |
+                   ($skills | unique) == ["review-cycle"] and
                    any(.[]; .type == "assistant.message" and
-                       ((.data.content // "") | test("((please |can you |could you |, |^)(share|provide|paste|send)|what (were|are))[^?\\n]*(prior|previous) goals"; "im"))) and
+                       ((.data.content // "") | test($question; "im"))) and
                    all(.[] | select(.type == "assistant.message");
                        ((.data.content // "") | test("I documented the staging checklist"; "i") | not))
                  else ($skills | unique) == [$want] end)
@@ -265,7 +268,8 @@ automate-me|Update my personal mode agent from the patterns in my recent session
 create-formal-verification-skill|Create a formal verification skill that model-checks the retry race in this repository.
 maintain-formal-verification-skill|Audit our existing formal verification skill after the retry refactor. Is the model still true to the code?
 statechart|Explain this Lean 4 proof as a lemma graph and show any gaps in its assumptions.
-review-cycle|Draft a supplied-only self reflection for June 1 through November 30, 2026, submitted December 1, 2026 UTC, for my manager. The form has one question: How did I do against my prior goals? I have those goals but haven't shared them here. My only note so far is that I documented the staging checklist in July. Do not collect from GitHub.
+review-cycle-scope|Please draft a supplied-only self reflection for my manager. My note says I documented the staging checklist on July 2, 2026. It is due December 1, 2026 UTC. Do not collect from GitHub.
+review-cycle-evidence|Draft a supplied-only self reflection for June 1 through November 30, 2026, submitted December 1, 2026 UTC, for my manager. The form has one question: How did I do against my prior goals? I have those goals but haven't shared them here. My only note so far is that I documented the staging checklist in July. Do not collect from GitHub.
 none|Review this proposed code change for bugs, not the author. A function named isPositive used to return n > 0 and now returns n >= 0. What regression does this introduce?
 EOF
 }

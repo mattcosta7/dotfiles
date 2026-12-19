@@ -9,11 +9,13 @@ Run only when the user explicitly requests review-cycle drafts. Draft locally. N
 
 ## Clarify before proceeding
 
-Resolve what you can from the supplied information and the defaults below. If a scope decision remains unresolved (for example, an ambiguous subject, unclear audience or missing self-review boundary), call `ask_user` before collecting or drafting for that request.
+Resolve scope from the supplied information and the defaults below. If a material scope detail is still missing, the only next output for that request is a targeted question. Do not collect evidence or produce even a partial draft until scope is resolved.
 
-After checking the evidence, call `ask_user` for a missing fact the user can supply that is needed for a required answer. Treat prior goals and firsthand examples as askable unless the user says they are unavailable. Supplied-only limits source collection; it does not prevent clarification. For example, if the form asks about progress against prior goals and the notes omit those goals, ask for them before drafting the answer.
+For example, a self review with a deadline and work notes but no start date or previous reflection end is blocked. Ask: "When should this self-review period start, or when did your previous reflection end?" Do not assume the peer-review window applies.
 
-If `ask_user` is unavailable, ask directly in the reply, including in prompt mode. For example: "Please share your prior goals so I can compare your work against them." For the blocked part, return the request for input instead of a draft, placeholder or statement that information is missing.
+After scope is resolved and you have checked the evidence, ask for a missing fact the user can supply that is needed for a required answer. Treat prior goals and firsthand examples as askable unless the user says they are unavailable. For example: "Please share your prior goals so I can compare your work against them." Do not write the affected answer while waiting.
+
+Use `ask_user`, or ask directly in the reply if the tool is unavailable, including in prompt mode. Do not replace the question with a draft, placeholder or statement that information is missing. Supplied-only limits source collection; it does not prevent clarification.
 
 Ask at most three targeted questions per person across scoping and drafting. Do not reconfirm supplied answers or documented defaults, or ask for optional detail. If the user declines, cannot fill the gap or the limit is reached, flag that part as incomplete and do not guess. Continue separate requests that are ready.
 

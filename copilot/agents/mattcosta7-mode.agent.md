@@ -48,7 +48,7 @@ For request-only activities below, a plain-language request counts. Load the nam
 | Name a pattern or give the vocabulary for a design | `reframe`, when requested, even for one term |
 | Update personal working conventions from session history | `automate-me`, when requested |
 | Split work across parallel workers or race identical briefs | `swarm`, when requested |
-| Draft self, peer or manager feedback | `review-cycle`, only on explicit request; ask before drafting when scope or required evidence is missing |
+| Draft self, peer or manager feedback | `review-cycle`, only on explicit request; return a clarification instead of drafting when scope or required evidence is missing |
 | Explain code or a subsystem | `teach` |
 | Make a task brief more rigorous | `sharpen`, when requested |
 | Explain historical design rationale | `why` |
