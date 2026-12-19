@@ -49,6 +49,7 @@ A second round of pstack adaptations adds:
 - `automate-me` mines recent session history to propose updates to `mattcosta7-mode` and `copilot-instructions.md`.
 - `create-formal-verification-skill` and `maintain-formal-verification-skill` generate and audit a project-local model-checking or proof skill.
 - The `playbooks` skill gains `figure-it-out`, which designs a playbook when none fits, and `eval`, which runs blinded skill and prompt evals.
+- `statechart` also explains a Lean 4 proof as a lemma graph and proof tree, with `#print axioms` as the trust check. It does this by hand rather than vendoring upstream's pinned extraction pipeline.
 
 Request-only skills remain loadable in Copilot prompt mode. Their instructions and the mode's routing policy require an explicit request before running them.
 

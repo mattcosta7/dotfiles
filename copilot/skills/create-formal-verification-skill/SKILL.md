@@ -35,7 +35,7 @@ Write `.github/skills/<area>-formal-verification/SKILL.md` in the target project
 
 From the skill alone, the next agent must be able to tell whether a change touches the verified code, run the check, tell a real bug from a modeling error, and update the verification when a change is intended. Put the coverage record and the sync commit in the skill, and tell the next agent to move the sync commit forward only after it confirms the verification describes the code at the new commit. Use this repo's real commands, paths and nouns, and leave no placeholders.
 
-If the check is a TLA+ model, tell the next agent to restate each counterexample the checker prints as a numbered path of steps in the code's words, and to replay that path against the real code as described in the **statechart** skill. Refer to that skill by name rather than copying its text.
+If the check is a TLA+ model, tell the next agent to restate each counterexample the checker prints as a numbered path of steps in the code's words, and to replay that path against the real code as described in the **statechart** skill. If the check is a Lean proof, tell the next agent to audit and explain it with the Lean section of the **statechart** skill. Refer to that skill by name rather than copying its text.
 
 ## Prove it before you hand off
 
