@@ -1,6 +1,6 @@
 ---
 name: statechart
-description: "Model a flow as explicit states, events, context, guards, and effects before or while implementing it, including cancellation and stale async results. Use for state machines, statecharts, workflow or wizard flows, async loading or retry logic, impossible UI states, boolean-flag sprawl, or reducer design. Also explains a Lean 4 proof as a lemma graph and proof tree with its trust gaps."
+description: "Use for Lean 4 proof explanations, lemma graphs, proof trees and axiom checks. Also model state machines, workflow or wizard flows, async loading, cancellation, retries, impossible UI states, boolean-flag sprawl and reducer design."
 ---
 
 # Statechart
@@ -64,12 +64,12 @@ When a bad path is found in a model or a bug report, replay it step by step agai
 
 Use when the user asks how a Lean 4 proof works or whether it is complete. Upstream extracts these charts with a pinned pipeline. This version reads the proof by hand, so it explains a proof and never certifies one.
 
-- **Trust first.** Build with the repo's own `lake build`. Then run `#print axioms THEOREM` from a scratch file that imports the module, with `lake env lean`. A closed proof uses at most `propext`, `Classical.choice` and `Quot.sound`. Report `sorryAx`, `Lean.ofReduceBool` (from `native_decide`), any custom axiom, build errors and open goals as findings.
+- **Trust first.** Build the target module with the project's Lean toolchain. For Lake projects, run `lake build <Module>`, then `lake env lean <scratch-file.lean>` with `import <Module>` and `#print axioms <qualified theorem>` on separate lines. Never use a stale build after a failure.
 - **Lemma graph.** Draw a Mermaid `flowchart TD` from the theorem to the lemmas it uses, at most about 60 nodes. Label each lemma with its docstring or a plain-English claim above its short name. Mark each lemma that contains `sorry` or depends on one, and thicken the shortest path from the theorem to each gap.
 - **Proof tree.** When the proof has tactic steps, draw one box per case split or `have`, at most about 40. Give each box its claim, new assumptions, lemmas used and outcome: proven, `sorry` gap, failing step, open goal, or depends on a gap. Translate case tags such as `mp`, `mpr`, `inl`, `inr`, `zero` and `succ` into plain words. Leave raw tactics out unless asked.
 - **Never hide a problem.** Keep every node with `sorry`, a failing step, a custom axiom or native computation, and everything that depends on one. Never draw an unproven branch as proven. You may hide a clean supporting lemma when you bridge its edges and say how many you hid.
 
-For Lean, hand off the lemma graph first, then the proof tree, the `#print axioms` output and each unproven path.
+For Lean, report **finding** for build errors, open goals, `sorryAx`, native computation axioms or any axiom beyond `propext`, `Classical.choice` and `Quot.sound`. Report **unverified** if you couldn't run the build or inspect the target's axioms. Otherwise say **built with only the allowed axioms**. Give the commands, output, charts and any unproven paths. Every verdict must say the charts are a manual reading, not a certified dependency graph or proof that the theorem describes the product. Stop here for Lean.
 
 ## Hand off
 

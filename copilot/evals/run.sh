@@ -3,13 +3,13 @@
 # Usage: [REPEAT=N] sh copilot/evals/run.sh [case ...]
 # Cases: units layout cf-layout models interrogate-planted interrogate-clean bug-fix hook-force-push react-oracles
 #        react-canary (default), bug-fix-stuck ship-check-pass ship-check-fail arena feature swarm (opt-in, slow; or "all"),
-#        react react-research (opt-in model runs for the React skills; see react/README.md)
+#        activation (opt-in skill routing), react react-research (see react/README.md)
 set -u
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DEFAULT_CASES="units layout cf-layout models interrogate-planted interrogate-clean bug-fix hook-force-push react-oracles react-canary"
 CASES="${*:-$DEFAULT_CASES}"
-[ "$CASES" = all ] && CASES="$DEFAULT_CASES bug-fix-stuck ship-check-pass ship-check-fail arena feature swarm"
+[ "$CASES" = all ] && CASES="$DEFAULT_CASES bug-fix-stuck ship-check-pass ship-check-fail arena feature swarm activation"
 REPEAT="${REPEAT:-1}"
 WORK="$(mktemp -d /tmp/factory-evals.XXXXXX)"
 RESULTS="$WORK/results.tsv"
@@ -223,6 +223,46 @@ case_swarm() {
     fi
 }
 
+case_activation() {
+    base="$WORK/notes-$RUN"
+    home="$base/home"
+    mkdir -p "$home" "$base/project" || { record activation FAIL 0 "could not create $base"; return; }
+    for entry in skills agents copilot-instructions.md; do
+        ln -s "$HERE/../$entry" "$home/$entry" || { record activation FAIL 0 "could not link $entry"; return; }
+    done
+    while IFS='|' read -r expected prompt; do
+        log="$base/$expected.jsonl"
+        start=$(date +%s)
+        # Only the skill loader is available. No history access, writes or nested workflows.
+        if COPILOT_HOME="$home" perl -e 'alarm shift; exec @ARGV' 90 \
+            copilot -C "$base/project" --agent mattcosta7-mode --available-tools=skill \
+            --no-ask-user --disable-builtin-mcps --output-format json -p "$prompt" < /dev/null > "$log" 2>&1 &&
+            jq -es --arg want "$expected" '
+                [.[] | select(.type == "tool.execution_complete" and .data.success) | .data.toolCallId] as $ok |
+                [.[] | select(.type == "tool.execution_start" and .data.toolName == "skill") | .data |
+                  select(.toolCallId as $id | $ok | index($id)) | .arguments.skill |
+                  select(IN("swarm","reframe","ketchup","recall","automate-me","create-formal-verification-skill","maintain-formal-verification-skill","statechart"))] as $skills |
+                any(.[]; .type == "subagent.selected" and .data.agentName == "mattcosta7-mode") and
+                any(.[]; .type == "result" and .exitCode == 0) and
+                (if $want == "none" then $skills == []
+                 elif ($want | endswith("-formal-verification-skill")) then
+                   $skills[0] == $want and ($skills - [$want, "statechart"]) == []
+                 else ($skills | unique) == [$want] end)
+            ' "$log" > /dev/null; then outcome=PASS; else outcome=FAIL; fi
+        record "activation/$expected" "$outcome" "$(( $(date +%s) - start ))" "loaded: $(node "$RX/telemetry.mjs" --loaded "$log"); $log"
+    done <<'EOF'
+ketchup|Catch me up on this chat. What changed and what decisions are waiting on me?
+recall|Where did I leave off on the import rewrite across last week's sessions?
+swarm|Swarm this review across the parser and renderer, one worker per module.
+reframe|Give me the vocabulary for this: a queue that drops old requests when newer ones arrive.
+automate-me|Update my personal mode agent from the patterns in my recent sessions. Show me a draft first.
+create-formal-verification-skill|Create a formal verification skill that model-checks the retry race in this repository.
+maintain-formal-verification-skill|Audit our existing formal verification skill after the retry refactor. Is the model still true to the code?
+statechart|Explain this Lean 4 proof as a lemma graph and show any gaps in its assumptions.
+none|In one sentence, what does git status show?
+EOF
+}
+
 case_layout() {
     start=$(date +%s)
     base="$WORK/layout-$RUN"
@@ -342,6 +382,7 @@ while [ "$RUN" -le "$REPEAT" ]; do
             arena) case_arena ;;
             feature) case_feature ;;
             swarm) case_swarm ;;
+            activation) case_activation ;;
             hook-force-push) case_hook_force_push ;;
             react-oracles) case_react_oracles ;;
             react-canary) case_react_canary ;;

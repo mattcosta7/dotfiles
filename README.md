@@ -43,15 +43,17 @@ Routine TypeScript guidance complements `typescript-magician` for advanced type 
 
 A second round of pstack adaptations adds:
 
-- `swarm` fans out parallel workers over slices or a model race and returns one report. It is backed by a `swarm` dynamic workflow in `copilot/extensions/factory-workflows/`, capped at 6 concurrent workers. A worker result that omits the commits or method it was given is respawned once, then counted as a gap, never as a pass.
+- `swarm` runs up to six workers at once. The race winner and overall verdict are separate. Findings from any valid worker count. Missing evidence or a mismatched method triggers one retry. Unresolved gaps prevent a pass. Write mode preserves unsaved work and reports where to recover it.
 - `reframe` teaches the expert vocabulary for what you're building, with every citation confirmed.
-- `ketchup` catches you up on a long chat and lists every decision waiting on you.
-- `automate-me` mines recent session history to propose updates to `mattcosta7-mode` and `copilot-instructions.md`.
+- `ketchup` gives a text-only summary of this chat and pending decisions. Use `recall` for prior sessions.
+- `automate-me` uses recent session history to propose updates to `mattcosta7-mode` and `copilot-instructions.md`. Approved edits stay in the active dotfiles worktree.
 - `create-formal-verification-skill` and `maintain-formal-verification-skill` generate and audit a project-local model-checking or proof skill.
 - The `playbooks` skill gains `figure-it-out`, which designs a playbook when none fits, and `eval`, which runs blinded skill and prompt evals.
-- `statechart` also explains a Lean 4 proof as a lemma graph and proof tree, with `#print axioms` as the trust check. It does this by hand rather than vendoring upstream's pinned extraction pipeline.
+- `statechart` explains a Lean 4 proof with manually drawn charts. It reports the build and `#print axioms` results separately. Neither certifies the diagrams or the product.
 
 Request-only skills remain loadable in Copilot prompt mode. Their instructions and the mode's routing policy require an explicit request before running them.
+
+Run `sh copilot/evals/run.sh units layout` for local checks. The opt-in `activation` case runs nine Copilot prompts with only the skill loader available and checks successful loads in the transcripts. It uses the skills and mode in this checkout. The `swarm` case exercises the installed workflow against a repository with a planted bug and requires extension approval.
 
 These are maintained local adaptations, not entries in `copilot/skills.lock`. `copilot/sync-skills.sh` refreshes the separately vendored skills. Attribution is in `copilot/NOTICE-pstack-LICENSE.txt`.
 

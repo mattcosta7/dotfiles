@@ -11,10 +11,10 @@ Run only when requested. A formal check proves a property of what it describes. 
 
 ## Outcomes
 
-Give each check one outcome, and say which:
+Report the verification's scope (model, proof or code), then its outcome:
 
 - **in sync**: no change since the last sync alters what the check describes, and the check passes.
-- **updated**: the code changed, the verification now describes the new code, and the check passes.
+- **updated**: the verification now describes the changed code. Also report the rerun result.
 - **bug**: the verification describes the current code, and the code breaks the property. This is a finding about the code. It is not drift.
 - **blocked**: the check could not be brought back in line or could not run. Say exactly why.
 
@@ -39,8 +39,8 @@ Edit only the verification: models, harnesses, property files and the verify ski
 4. **Update from the code, not from the result.** Change the model or harness so each changed part again points to code a reviewer can open, and keep one indivisible step in the code as one step in the verification. Write the update from the code before you rerun, and do not shape it by what makes the check pass. Change a property only for a promise that changed on purpose. Write down the old wording, the new wording and the evidence. Keep the bounds unless the change makes them wrong. If you must reduce a bound, say so in the report.
 
 5. **Rerun and judge each result.**
-   - **Pass:** the check can now pass on a description that has lost the ability to fail. Break the new code the way the property guards against, such as removing a new check or reordering a new step, and confirm the check catches it. Then drop the break.
-   - **Fail:** replay the counterexample against the real code, step by step. If a step cannot happen in the code, the verification is wrong. Fix the verification, and say what was wrong. If every step can happen, it is a bug. Name the commit that introduced it, tell the counterexample as a sequence of steps in the code's own words, and state the harm in one sentence. If a cheap test or reproduction against the real code shows the bug, add it to the report as evidence. Do not commit it to the product code.
+   - **Pass:** in an isolated scratch copy, break a step in the artifact the verifier reads. For code-level checks, mutate the source. For a standalone model or proof, mutate the modeled step or proof obligation and separately check its correspondence to the code. Confirm the verifier catches the break and rerun without it. Never claim a model pass verifies the implementation.
+   - **Fail:** replay the entire counterexample against the code from one reachable starting state. Individually possible steps may not compose. If the trace is impossible, fix the model and explain the mismatch. Report a product bug only with evidence the code violates the property. A missing proof or an unreplayable trace is not enough. Mark unresolved checks blocked and state what is missing.
 
 6. **Update the verify skill.** Update the code each check covers, the commands, the bounds, the assumptions and the sync commit. Set the sync commit to the commit you checked. Do not move the sync commit for a blocked check, and say so in the report. Then follow the verify skill once as the next agent would, so you know its steps still run.
 

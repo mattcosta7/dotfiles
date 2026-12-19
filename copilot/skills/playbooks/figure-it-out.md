@@ -1,19 +1,12 @@
 # Figure it out
 
-Use when no narrower playbook fits: a large migration, an ambitious multi-part change, or work a human reviews after stepping away. The deliverable before any code is the workflow itself: phases that scale rigor to the task, run the scientific method, and leave a decision trail a human can audit.
+Use only when no narrower playbook fits. For a small reversible task, state the goal, make the smallest change and check it directly. No separate plan, agents or decision log.
 
 Adapted from [pstack figure-it-out](https://github.com/cursor/plugins/blob/main/pstack/skills/figure-it-out/SKILL.md) by Lauren Tan (MIT). See [the license](../../NOTICE-pstack-LICENSE.txt).
 
-1. Frame the work. Ground in the code first, then state the definition of done as a falsifiable predicate (the prove-it-works principle in the **principles** skill), the scope in rough units and effort with the blockers you found, and the rigor level. Bias rigor high. One-way doors and high blast radius get more gates and artifacts. Reversible low-stakes steps get less. Rigor is gates and artifacts, not "try harder". Checkable: the predicate, scope and rigor level are written down.
-2. Present the framing and tradeoffs before a long run. Reversible work proceeds (the never-block-on-the-human principle), but a multi-hour run earns one checkpoint with the user. Checkable: the checkpoint message exists, or a note says why the run is short.
-3. Decompose into atomic, independently landable units, riskiest unknown first. Scaffold and verification come before features (the foundational-thinking principle). Checkable: an ordered unit list where each unit names its own check.
-4. Build the verification harness before the work, with the baseline captured from the pre-change state so each check reads "old value vs new value". Checkable: the baseline output is saved.
-5. For one-way-door design decisions, run the **arena** skill (or its workflow) with a design artifact. Skip it for mechanical work whose shape is already concrete. A second arena over a settled design is over-engineering (the laziness-protocol principle). Checkable: each one-way door has an arena result or `skip: <reason>`.
-6. Decide what fans out. Parallelize only across seams, with each worker in its own worktree or branch (the separate-before-serializing-shared-state principle). Don't over-fan, and keep to at most 6 parallel subagents. Checkable: the fan-out plan names each worker's scope and workspace.
-7. Write the designed phase list down. That list is what the human reviews. Add its steps to the todo list and run each under steps 8 and 9.
-8. Treat each unit as an experiment. State the hypothesis, make the smallest change, measure against the predicate on the real artifact, keep it if it advanced, revert it if it didn't. Verify each unit before starting the next (the sequence-verifiable-units principle). Checkable: each unit ends with a VERIFIED, NOT VERIFIED or INCONCLUSIVE verdict. Inconclusive is not a pass, and a negative is never hidden.
-9. Verify by inspecting the artifact, never a self-report. When something passes too easily, suspect the observation method before the system. Pair delegated work with a judge. If a worker games the gate, reset and harden the contract. If the gate is wrong, fix it in its own change. Checkable: the evidence for each verdict is a file, output or diff you opened.
-10. Keep the audit trail with the **show-me-your-work** skill, a row as each step lands. This work is usually ambitious enough to commit the trail so the reviewer can read it in the PR. Checkable: the trail has a row per unit.
-11. Check the whole against the step 1 predicate on the real product, not only the harness. Encode any recurring correction as a gate, lint rule, check or script (the encode-lessons-in-structure principle). Checkable: the predicate result is recorded.
-
-**Reply.** The playbook you designed, the rigor level and why, the decision-trail path, what is verified against the predicate, and what is still open.
+1. Inspect the code. Write down what success looks like, how to disprove it, the scope and the biggest unknown. Capture the current behavior before changing it.
+2. Design a short sequence of independently verifiable changes. Start with the riskiest assumption. Give each step a concrete check and a stopping condition. Share the plan before a long run.
+3. Settle empirical choices with the smallest experiment. Ask about irreversible actions or product decisions an experiment cannot settle. Use `arena` only when competing designs justify it and the user requested that scale.
+4. Work directly unless independent tasks warrant parallel work. Give each writer an isolated worktree and a clear scope. Run at most six workers at once.
+5. Compare each result with the baseline on the real artifact. Record the evidence for keeping or dropping a change. Treat inconclusive results as unverified. Use `show-me-your-work` only when requested.
+6. Check the whole result against the original goal. Report the evidence, tradeoffs and remaining gaps.

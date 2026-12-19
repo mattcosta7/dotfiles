@@ -6,7 +6,7 @@ Adapted from the pstack eval playbook by Lauren Tan (MIT). See [the license](../
 
 **Blinding rules.** Candidates must not learn they are in an experiment.
 
-- No `eval`, `test`, `judge`, `experiment`, `rubric`, `score`, `compare`, `benchmark`, `candidate`, or `arena` in any directory, file, or prompt the candidate sees.
+- Keep experiment labels, grading instructions, variant names and hidden checks out of candidate-visible paths and prompts. Preserve ordinary project names and commands such as `test/`, `npm test` and `benchmark.js`. Blind the comparison, not the task.
 - The candidate prompt reads like an organic user request. State the goal, not the meta.
 - Don't ask the candidate to list which skills, principles, or files it applied. Grade chain-following from code shape and files read, not self-report.
 - Use project-shaped directory and slug names a user might pick.

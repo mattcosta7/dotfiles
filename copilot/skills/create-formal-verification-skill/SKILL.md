@@ -22,7 +22,7 @@ Pick the tool that answers the question at the lowest cost: a model checker, a p
 ## What makes it good
 
 - **True to the code.** Every part of the model or proof points to code a reviewer can open. What the verification treats as one indivisible step is one indivisible step in the code. Names come from this repo.
-- **Able to fail.** A check you have never seen fail proves nothing. Show each property failing on a broken variant of the code it guards, such as a removed check or a reordered step.
+- **Able to fail.** Use an isolated scratch copy. Break a guarded step in the artifact the verifier actually reads. A standalone model cannot detect a source edit by itself.
 - **Findings stay findings.** When the current code breaks the property, report it with the counterexample in the code's terms. Do not weaken the property or the model until it passes, and do not change product code unless the user asks.
 - **Honest about scope.** Say what is verified, under which bounds and assumptions, and what is left out. A pass covers the model or the bound, not the whole system.
 - **Readable without the tool.** State the property and the harm in one plain sentence each. Tell a counterexample as a short sequence of steps in the code's words.
@@ -39,7 +39,9 @@ If the check is a TLA+ model, tell the next agent to restate each counterexample
 
 ## Prove it before you hand off
 
-Follow the generated skill once, as the next agent would, on a scratch change that breaks the property in the real code. It must catch the break. Then drop the scratch change and confirm the check is back where it started: passing, or failing only on the findings you will report. A verify skill that was never run is a draft. If the skill misses the break or a step does not run, fix the skill or the verification, not the scratch change.
+Follow the generated skill once, as the next agent would. For a code-level verifier, change the source in the scratch copy and require the verifier to catch the break. For a standalone model or proof, change the modeled transition or proof obligation, show the failure, and separately replay the corresponding scenario against the implementation. Record any mismatch or unavailable replay. A failed proof attempt alone is not a product bug.
+
+Restore the scratch baseline and rerun. Confirm it passes or reproduces only the original findings. A procedure that hasn't run or missed the deliberate break is a draft. Label generated-input tests as tests, not formal verification.
 
 ## Hand off
 

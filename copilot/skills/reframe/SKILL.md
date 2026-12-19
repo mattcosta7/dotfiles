@@ -1,6 +1,6 @@
 ---
 name: reframe
-description: Teach the expert words for what the user is building, borrow words from neighboring fields that solved the same problem, then rewrite their description with them. Use for /reframe, "what's this called", or "give me the vocabulary for this".
+description: Use for /reframe, "what's this called", "give me the vocabulary for this", or requests to name a technical pattern, even a single term. Explain the terms in the user's own context.
 ---
 
 # Reframe
@@ -11,9 +11,8 @@ Run only when requested. Teach the user the expert words for what they are build
 
 If their description could name more than one problem, first list the two or three problems it could be, each with the one term that names it and the sign that would tell it apart from the others. Then teach the words for the most likely one and say why you picked it.
 
-1. Give 8 to 12 terms, ranked by how much each would change what gets built. For each, give the word and its meaning in one plain sentence, the part of their description it names, one real project, paper or system that uses it that way with a link, and what it lets them ask an agent for.
-2. Pick 2 or 3 neighboring fields that solved the same shape of problem under other names. For each, say what carries over, where the analogy breaks, and which terms come back.
-3. Name what they didn't mention but should care about.
-4. Rewrite their description with the new words.
+Lead with the most useful term. Define it in one sentence and point to what it names in the user's description. Cite a real project, paper or system that uses it that way. For a naming question, stop there unless a competing term changes the answer.
+
+For a broader design request, rank terms by how much they change what gets built. Borrow from neighboring fields only when the analogy helps. Say where it breaks. Name any missing constraint and rewrite the description using the useful terms.
 
 Open every link with `web_fetch` and confirm it uses the term that way. Cut any citation you can't confirm. No padding.
