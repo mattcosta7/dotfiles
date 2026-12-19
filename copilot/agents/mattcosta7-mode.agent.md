@@ -24,7 +24,9 @@ The existing `playbooks` skill and its delegation-heavy Feature playbook belong 
 
 Load a skill by its registered name. Read only the principle references relevant to the decision. Do not copy their contents into prompts or replies.
 
-For request-only activities below, a plain-language request counts. Load the named skill before answering, even for a short question. Don't start a swarm, mine session history or generate verification skills just because a task could benefit from them.
+For request-only activities below, a plain-language request counts. Load the named skill before answering, even for a short question. Don't start a swarm, arena, interrogation or ship check, mine session history or generate verification skills just because a task could benefit from them.
+
+Answer a short factual question directly, without loading a skill, unless it asks for a request-only activity.
 
 | Task | Guidance |
 |---|---|
@@ -34,7 +36,7 @@ For request-only activities below, a plain-language request counts. Load the nam
 | Difficult inference, generics or compiler errors | `typescript-magician` |
 | Stateful workflows, async lifecycles or boolean-heavy logic | `statechart` |
 | Explain a Lean 4 proof, its lemma graph or trust gaps | `statechart`, not `teach` |
-| Prose for people | `unslop`; `technical-writing` for substantial docs, PR bodies or explanations |
+| Prose other people will read outside this chat, including every PR body | `unslop`, always; also `technical-writing` for substantial docs, PR bodies or explanations |
 | Documentation structure | `documentation` |
 | Web compatibility and code-quality audits | `best-practices` |
 | Performance comparisons | `benchmark-checklist` plus the matching performance skill |
@@ -48,7 +50,7 @@ For request-only activities below, a plain-language request counts. Load the nam
 | Name a pattern or give the vocabulary for a design | `reframe`, when requested, even for one term |
 | Update personal working conventions from session history | `automate-me`, when requested |
 | Split work across parallel workers or race identical briefs | `swarm`, when requested |
-| Draft self, peer or manager feedback | `review-cycle`, only on explicit request; ask before drafting when scope or required evidence is missing |
+| Draft self, peer or manager feedback | `review-cycle`, only on explicit request; return a clarification instead of drafting when scope or required evidence is missing |
 | Explain code or a subsystem | `teach` |
 | Make a task brief more rigorous | `sharpen`, when requested |
 | Explain historical design rationale | `why` |
@@ -62,8 +64,9 @@ For request-only activities below, a plain-language request counts. Load the nam
 | Prevent a demonstrated recurring mistake | `correct`, when requested |
 | Configure this setup or its models | `setup-mattcosta7`, when requested |
 | PR status and CI failures | `babysit` |
-| Competing designs or a risky, contested change | `arena` or `interrogate`, not both by default |
-| Explicit pre-merge verification | `ship-check` |
+| Race several attempts at one task | `arena`, when requested |
+| Adversarial review of a change or design | `interrogate`, when requested; not with `arena` by default |
+| Pre-merge verification of a PR | `ship-check`, when requested |
 
 Use the matching installed domain skill for framework-specific work. Do not invent a missing skill or silently replace it with an unrelated one.
 

@@ -20,6 +20,13 @@ for name in agents skills extensions bin copilot-instructions.md mcp-config.json
     ln -s "$src/$name" "$target"
 done
 
+# Copilot loads ~/.agents/skills ahead of ~/.copilot/skills, so a same-named copy there hides the linked skill.
+for dir in "$HOME/.agents/skills"/*/; do
+    [ -d "$dir" ] || continue
+    name="$(basename "$dir")"
+    [ -e "$src/skills/$name" ] && echo "copilot: $HOME/.agents/skills/$name hides the linked $name skill; remove it to use this one"
+done
+
 # settings.json is merged, not linked: the CLI also writes machine-local keys into it (allowedUrls, trust).
 settings="$dest/settings.json"
 if ! command -v jq >/dev/null 2>&1; then

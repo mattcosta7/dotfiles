@@ -51,9 +51,11 @@ A second round of pstack adaptations adds:
 - The `playbooks` skill gains `figure-it-out`, which designs a playbook when none fits, and `eval`, which runs blinded skill and prompt evals.
 - `statechart` explains a Lean 4 proof with manually drawn charts. It reports the build and `#print axioms` results separately. Neither certifies the diagrams or the product.
 
-Request-only skills remain loadable in Copilot prompt mode. Their instructions and the mode's routing policy require an explicit request before running them.
+Request-only skills remain loadable in Copilot prompt mode. Their descriptions name only explicit requests as triggers, and the mode's routing policy requires a request before running them. Short factual questions get a direct answer without a skill, and `unslop` is not loaded for routine chat replies.
 
-Run `sh copilot/evals/run.sh units layout` for local checks. The opt-in `activation` case runs Copilot prompts with only the skill loader available. It checks successful loads and whether review-cycle requests missing input when the question form is unavailable. It uses the skills and mode in this checkout. The `swarm` case exercises the installed workflow against a repository with a planted bug and requires extension approval.
+Run `sh copilot/evals/run.sh units skills layout` for local checks. `skills` fails when a skill folder doesn't load under its own name, for example after a frontmatter YAML error such as an unquoted `: ` in a description. Copilot skips such a skill silently. `install.sh` warns when `~/.agents/skills` holds a same-named skill, because Copilot loads that copy instead of the linked one.
+
+The opt-in `activation` case runs Copilot prompts with only the skill loader available. It checks successful loads, and that near-miss prompts load no request-only skill or `unslop`. It also checks whether review-cycle requests missing input when the question form is unavailable. It uses the skills and mode in this checkout. The `swarm` case exercises the installed workflow against a repository with a planted bug and requires extension approval.
 
 These are maintained local adaptations, not entries in `copilot/skills.lock`. `copilot/sync-skills.sh` refreshes the separately vendored skills. Attribution is in `copilot/NOTICE-pstack-LICENSE.txt`.
 

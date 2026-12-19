@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Cut AI tells from writing. Use for /unslop, or before finalizing any prose meant for people, such as PR descriptions, commit messages, docs, READMEs and final reports.
+description: Cut AI tells from writing. Use for /unslop, or before finalizing prose that other people will read outside this chat, such as PR descriptions, commit messages, issue comments, docs and READMEs. Not for routine chat replies.
 ---
 
 # Unslop
