@@ -98,17 +98,19 @@ export const swarm = {
                 for (const u of units) {
                     const wt = await worktreeDir(root, `swarm-${slug}-${u.index}`);
                     if (lstatSync(wt, { throwIfNoEntry: false })) throw new Error(`could not create worktree ${wt}: path already exists`);
-                    // Record ownership before checkout: a post-checkout hook can fail after Git creates both resources.
                     const branch = `swarm/${slug}-${u.index}`;
                     const create = await sh("git", ["branch", "--no-track", branch, base], root);
                     if (create.code !== 0) throw new Error(`could not create branch ${branch}: ${create.out}`);
                     u.branch = branch;
                     worktrees.push(u);
-                    const add = await sh("git", ["worktree", "add", "--detach", "--no-checkout", wt, base], root, WORKTREE_ADD_TIMEOUT);
-                    if (add.code !== 0) throw new Error(`could not create worktree ${wt}: ${add.out}`);
+                    // Git rolls back partial checkouts, but a failing post-checkout hook leaves the worktree registered.
+                    const add = await sh("git", ["worktree", "add", wt, branch], root, WORKTREE_ADD_TIMEOUT);
+                    if (add.code !== 0) {
+                        const head = await sh("git", ["symbolic-ref", "--quiet", "HEAD"], wt);
+                        if (head.code === 0 && head.stdout.trim() === `refs/heads/${branch}`) u.wt = wt;
+                        throw new Error(`could not check out branch ${branch} in ${wt}: ${add.out}`);
+                    }
                     u.wt = wt;
-                    const checkout = await sh("git", ["switch", "--no-guess", branch], wt, WORKTREE_ADD_TIMEOUT);
-                    if (checkout.code !== 0) throw new Error(`could not check out branch ${branch} in ${wt}: ${checkout.out}`);
                 }
             }
 
