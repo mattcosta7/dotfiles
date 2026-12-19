@@ -43,6 +43,7 @@ Recall, setup, reflection, correction, decision logs, prompt rewriting and verif
 | Isolated Playwright component tests | `playwright-component-testing`, when requested or already used by the project |
 | Inspect a Playwright trace archive | `playwright-trace` |
 | Resume prior work | `recall`, when requested |
+| Draft self, peer or manager feedback | `review-cycle`, only on explicit request |
 | Explain code or a subsystem | `teach` |
 | Make a task brief more rigorous | `sharpen`, when requested |
 | Explain historical design rationale | `why` |

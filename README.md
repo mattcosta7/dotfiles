@@ -45,6 +45,10 @@ Request-only skills remain loadable in Copilot prompt mode. Their instructions a
 
 These are maintained local adaptations, not entries in `copilot/skills.lock`. `copilot/sync-skills.sh` refreshes the separately vendored skills. Attribution is in `copilot/NOTICE-pstack-LICENSE.txt`.
 
+[`/review-cycle`](copilot/skills/review-cycle/SKILL.md) drafts private self, peer and manager feedback only on request. `./copilot/install.sh` links the whole skills directory along with the other Copilot settings. If already linked, start a fresh session and check `/skills`. GitHub collection uses authenticated `gh` and `jq`.
+
+Example: `/review-cycle peers for the last six months: Kit (@kit-example) and my manager Sol (@sol-example). Use example/widgets and my attached notes.`
+
 `react-expert` is adapted from the React team's skill in [reactjs/react.dev](https://github.com/reactjs/react.dev/blob/c3c956bef083142ea94dd04068b389195db98dad/.claude/skills/react-expert/SKILL.md) (CC BY 4.0; license in `copilot/NOTICE-react-dev-LICENSE.txt`, changes listed in the skill). It researches React's tests, source, feature flags and PRs at the tag for the project's installed React, keeps its clone in `~/.cache/react-expert`, and measures runtime behavior before answering. Invoke it explicitly. Like the pstack skills, it is a local adaptation outside `copilot/skills.lock`.
 
 `copilot/evals/react/` holds the evals that decided which React skills to keep: synthetic fixtures with hidden oracle tests, a with/without readout following `skill-optimizer`, and a canary against react.dev and the published packages. A `react-current-apis` draft stays there as an eval arm only; the evals did not justify installing it. See [its README](copilot/evals/react/README.md).
