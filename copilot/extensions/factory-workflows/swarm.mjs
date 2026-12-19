@@ -1,5 +1,6 @@
+import { lstatSync } from "node:fs";
 import { MODELS, WORKTREE_ADD_TIMEOUT, bool, commitAll, int, obj, oneOf, repoRoot, sh, str, strList, worktreeDir } from "./lib.mjs";
-import { RULES, missingRecord, select, verdict } from "./swarm-rules.mjs";
+import { RULES, isSha, missingRecord, select, verdict } from "./swarm-rules.mjs";
 
 const RESULT_SCHEMA = obj({
     status: oneOf("PASS", "ISSUES", "BLOCKED"),
@@ -52,7 +53,9 @@ export const swarm = {
         const rule = ctx.args.rule;
         if (arms > 1 && !RULES.includes(rule)) throw new Error(`args.rule must be one of ${RULES.join(", ")} when arms > 1; declare it before spawning`);
         const models = ctx.args.models ?? [];
-        const shas = (ctx.args.shas ?? []).filter((s) => s.trim());
+        const shas = [...new Set((ctx.args.shas ?? []).map((s) => s.trim().toLowerCase()))];
+        if (!shas.every(isSha)) throw new Error("args.shas must contain commit IDs of 7 to 64 hexadecimal characters, not refs");
+        if (shas.some((a) => shas.some((b) => a !== b && b.startsWith(a)))) throw new Error("args.shas must identify distinct commits without ambiguous prefixes");
         const method = ctx.args.method?.trim() ?? "";
         const writes = ctx.args.writes === true;
         const root = writes ? await repoRoot(ctx.args.repo || process.cwd()) : null;
@@ -81,7 +84,7 @@ export const swarm = {
                     ctx.log(`Could not remove ${u.wt} on ${u.branch}: ${remove.out}`);
                     continue;
                 }
-                if (!u.changed) {
+                if (u.branch && !u.changed) {
                     const drop = await sh("git", ["branch", "-d", u.branch], root);
                     if (drop.code !== 0) ctx.log(`Kept branch ${u.branch}: ${drop.out}`);
                 }
@@ -92,10 +95,15 @@ export const swarm = {
             if (writes) {
                 for (const u of units) {
                     u.wt = await worktreeDir(root, `swarm-${slug}-${u.index}`);
-                    u.branch = `swarm/${slug}-${u.index}`;
-                    const add = await sh("git", ["worktree", "add", "-b", u.branch, u.wt, base], root, WORKTREE_ADD_TIMEOUT);
+                    if (lstatSync(u.wt, { throwIfNoEntry: false })) throw new Error(`could not create worktree ${u.wt}: path already exists`);
+                    // Git's worktree add -b can create a branch even when checkout fails.
+                    const add = await sh("git", ["worktree", "add", "--detach", u.wt, base], root, WORKTREE_ADD_TIMEOUT);
                     if (add.code !== 0) throw new Error(`could not create worktree ${u.wt}: ${add.out}`);
                     worktrees.push(u);
+                    const branch = `swarm/${slug}-${u.index}`;
+                    const create = await sh("git", ["switch", "-c", branch], u.wt);
+                    if (create.code !== 0) throw new Error(`could not create branch ${branch}: ${create.out}`);
+                    u.branch = branch;
                 }
             }
 
@@ -141,14 +149,21 @@ export const swarm = {
             const done = settled.map((s, i) => s ?? { ...units[i], result: null, gap: "worker failed", respawned: false, order: Infinity });
             for (const u of worktrees) {
                 const worker = done[u.index];
-                const status = await sh("git", ["status", "--porcelain"], u.wt);
-                if (status.code === 0 && !status.stdout) continue;
-                if (status.code === 0 && worker.result && await commitAll(u.wt, `swarm worker ${u.index}${u.model ? ` (${u.model})` : ""}`)) {
-                    u.changed = worker.changed = true;
-                } else {
+                const status = await sh("git", ["status", "--porcelain=v2", "--branch", "--untracked-files=normal"], u.wt);
+                const lines = status.stdout.split("\n");
+                if (status.code !== 0 || !lines.includes(`# branch.head ${u.branch}`)) {
+                    u.keep = true;
+                    worker.saveError = `Could not confirm branch ${u.branch}. Inspect ${u.wt}: ${status.out}`;
+                    continue;
+                }
+                const dirty = lines.some((line) => line && !line.startsWith("# "));
+                if (dirty && (!worker.result || !(await commitAll(u.wt, `swarm worker ${u.index}${u.model ? ` (${u.model})` : ""}`)))) {
                     u.keep = true;
                     worker.saveError = `Could not save changes. Recover them in ${u.wt} on ${u.branch}`;
+                    continue;
                 }
+                u.changed = dirty || !lines.includes(`# branch.oid ${base}`);
+                worker.changed = u.changed;
             }
 
             ctx.phase("Aggregate");
@@ -182,15 +197,16 @@ export const swarm = {
             );
             const gaps = selected.filter((s) => s.gap).map((s) => `${sliceName(s.slice)}: ${s.gap}`);
             const overall = verdict(selected);
-            const cell = (v) => String(v).replace(/\|/g, "&#124;").replace(/\n/g, " ");
+            const singleLine = (v) => String(v).replace(/[\r\n]+/g, " ");
+            const cell = (v) => singleLine(v).replace(/\|/g, "&#124;");
             const report = [
                 `**Swarm verdict: ${overall}**${arms > 1 ? ` (rule: ${rule})` : ""}`,
                 "",
                 "| Slice | Arm | Model | Status | Summary |",
                 "|---|---|---|---|---|",
-                ...rows.map((r) => `| ${cell(r.slice)} | ${r.arm} | ${cell(r.model)} | ${r.status}${r.respawned ? " (respawned)" : ""} | ${cell(r.summary)} |`),
-                ...(issues.length ? ["", "Issues:", ...issues.map((i) => `- ${i}`)] : []),
-                ...(gaps.length ? ["", "Gaps (not passes):", ...gaps.map((g) => `- ${g}`)] : []),
+                ...rows.map((r) => `| ${cell(r.slice)} | ${r.arm} | ${cell(r.model)} | ${r.status}${r.respawned ? " (respawned)" : ""} | ${cell(r.summary)}${r.branch ? ` (saved on ${r.branch})` : ""} |`),
+                ...(issues.length ? ["", "Issues:", ...issues.map((i) => `- ${singleLine(i)}`)] : []),
+                ...(gaps.length ? ["", "Gaps (not passes):", ...gaps.map((g) => `- ${singleLine(g)}`)] : []),
             ].join("\n");
 
             return {

@@ -9,6 +9,7 @@ test("a result must record every commit it was given, by prefix either way", () 
     assert.equal(missingRecord(ok("PASS", { shas: ["abc1234", "9999999aaaffff"] }), { shas }), null);
     assert.match(missingRecord(ok("PASS", { shas: ["abc1234"] }), { shas }), /9999999aaa/);
     assert.match(missingRecord(ok("PASS", { shas: ["abc"] }), { shas: ["abc1234"] }), /abc1234/);
+    assert.match(missingRecord(ok("PASS", { shas: ["abc1234"] }), { shas: ["abc1234a", "abc1234b"] }), /abc1234a/);
 });
 
 test("a worker must supply evidence and record the requested method, not a different one", () => {
