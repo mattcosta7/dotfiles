@@ -14,7 +14,7 @@ Run only when requested. Use **arena** instead when the goal is one best impleme
 
 1. State the done predicate and the report the swarm must return.
 2. Pick the shape. Partition into slices (coverage), race N workers on identical briefs, or both. For a race, declare the rule before spawning: `first-pass` (earliest PASS wins), `rank-all` (keep the full ranking) or `best-of` (keep only the winner).
-3. Write one brief every worker shares: goal, how to verify, and what to report. When workers verify or measure commits, name the exact SHAs. A measurement brief also names the method: sample count, what one sample is, and order.
+3. Write one brief every worker shares: goal, how to verify, and what to report. Resolve refs to full commit SHAs before launch. The workflow accepts distinct, unambiguous IDs of 7 to 64 hexadecimal characters. A measurement brief also names the method: sample count, what one sample is, and order.
 4. Give each worker its own writable output when it writes.
 
 ## Prefer the workflow

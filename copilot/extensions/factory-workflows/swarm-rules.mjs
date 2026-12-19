@@ -1,16 +1,18 @@
 export const RULES = ["first-pass", "rank-all", "best-of"];
+export const isSha = (s) => /^[0-9a-f]{7,64}$/i.test(s);
 
 const shaMatches = (want, got) => {
     const a = want.trim().toLowerCase();
     const b = got.trim().toLowerCase();
-    return /^[0-9a-f]{7,64}$/.test(a) && /^[0-9a-f]{7,64}$/.test(b) && (a.startsWith(b) || b.startsWith(a));
+    return isSha(a) && isSha(b) && (a.startsWith(b) || b.startsWith(a));
 };
 
 /** Why a worker result can't be counted, or null when it records everything its brief asked for. */
 export function missingRecord(result, { shas = [], method = "" } = {}) {
     if (!result) return "no result";
     if (!result.evidence?.trim()) return "missing evidence";
-    const missing = shas.filter((want) => !(result.shas ?? []).some((got) => shaMatches(want, got)));
+    const recorded = (result.shas ?? []).filter((got) => shas.filter((want) => shaMatches(want, got)).length === 1);
+    const missing = shas.filter((want) => !recorded.some((got) => shaMatches(want, got)));
     if (missing.length) return `did not record the commits it was given: ${missing.join(", ")}`;
     if (method.trim() && result.method?.trim() !== method.trim()) return "did not record the requested method exactly";
     if (result.status === "ISSUES" && !(result.issues ?? []).length) return "reported ISSUES without listing any";

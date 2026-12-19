@@ -28,6 +28,11 @@ test("the fastest passing arm wins without erasing another arm's finding", async
     assert.match(r.report, /wrong sum.*returned 4/);
 });
 
+test("multiline command output stays inside one issue bullet", async () => {
+    const r = await run({}, () => ({ ...defect, issues: [{ title: "bad sum", evidence: "node sum\r\n4\n- expected 3" }] }));
+    assert.equal(r.report.split("Issues:\n")[1], "- (whole task) (arm 0): bad sum: node sum 4 - expected 3");
+});
+
 test("a missing, partial or duplicate judge response cannot select a winner", async () => {
     const a = { label: "Result A", reason: "a" };
     for (const judge of [null, { ranking: [a] }, { ranking: [a, a] }]) {
@@ -36,6 +41,12 @@ test("a missing, partial or duplicate judge response cannot select a winner", as
         assert.equal(r.slices[0].chosen, null);
         assert.equal(r.slices[0].ranking, null);
         assert.match(r.report, /ranking/);
+    }
+});
+
+test("invalid commit identifiers fail before workers start", async () => {
+    for (const sha of ["HEAD", "abc123", " "]) {
+        await assert.rejects(run({ shas: [sha] }, () => assert.fail("worker started")), /args.shas/);
     }
 });
 
@@ -81,6 +92,7 @@ test("a colliding worktree is neither used nor cleaned up", async (t) => {
     writeFileSync(file, "keep");
     await assert.rejects(run({ writes: true, repo }, () => assert.fail("worker started")), /could not create worktree/);
     assert.equal(readFileSync(file, "utf8"), "keep");
+    assert.equal(git("branch", "--list", "swarm/*"), "");
 });
 
 test("cleanup keeps committed output but removes clean worktrees and empty branches", async (t) => {
@@ -95,4 +107,20 @@ test("cleanup keeps committed output but removes clean worktrees and empty branc
     assert.equal(git("branch", "--list", "swarm/*", "--format=%(refname:short)"), branch);
     assert.equal(existsSync(wt), false);
     assert.equal(git("worktree", "list", "--porcelain").match(/^worktree /gm).length, 1);
+    assert.ok(result.report.includes(branch));
+});
+
+test("a worker that already committed its output still gets a recovery branch", async (t) => {
+    const { repo, git, wt, file } = fixture(t);
+    const result = await run({ writes: true, repo }, () => {
+        writeFileSync(file, "3");
+        git("-C", wt, "add", "sum.txt");
+        git("-C", wt, "-c", "user.name=fixture", "-c", "user.email=fixture@localhost", "commit", "-qm", "saved");
+        return pass;
+    });
+    const branch = "swarm/fixture-0";
+    assert.equal(result.rows[0].branch, branch);
+    assert.equal(result.slices[0].chosen.branch, branch);
+    assert.ok(result.report.includes(branch));
+    assert.equal(git("show", `${branch}:sum.txt`), "3");
 });
