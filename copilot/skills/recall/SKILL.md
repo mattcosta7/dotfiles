@@ -1,6 +1,6 @@
 ---
 name: recall
-description: Reconstruct recent working context from Copilot session history and live repository state. Use for "recall my work on X", "catch me up", "where did I leave off", or resuming a topic across sessions.
+description: Reconstruct prior work from Copilot session history and live repository state. Use for "recall my work on X", "where did I leave off", or resuming a topic across sessions. Use ketchup for this chat alone.
 ---
 
 # Recall
