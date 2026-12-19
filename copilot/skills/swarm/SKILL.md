@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: Fan out parallel workers over slices of a task or identical briefs, then return one consolidated report. Use for /swarm, "swarm this", or broad coverage (every route, module or commit), races between models, gauntlets of checks, and repeated measurements across SHAs.
+description: Use for /swarm, "swarm this", or an explicit request for parallel workers covering distinct slices or racing on identical briefs. Return one consolidated report. Broad scope alone does not request a swarm.
 argument-hint: The task, and the slices or race to run
 ---
 
@@ -25,13 +25,17 @@ In Copilot CLI with experimental features on, run the `swarm` dynamic workflow:
 { "task": "...", "slices": ["..."], "arms": 2, "rule": "rank-all", "models": ["..."], "shas": ["..."], "method": "...", "writes": false }
 ```
 
-Only `task` is required. `arms` above 1 requires `rule`. `models` are assigned to arms round robin; omit them to inherit the session model. `agent` picks a custom agent for workers, and `rubric` guides ranking. `writes: true` gives each worker its own worktree under `.factory-worktrees/` and leaves its changes on a `swarm/<run>-<n>` branch; the worktrees are removed at the end. At most 6 workers run at once.
+Only `task` is required. `arms` above 1 requires `rule`. `models` are assigned to arms round robin; omit them to inherit the session model. `agent` picks a custom agent for workers, and `rubric` guides ranking. At most six workers run at once.
 
-The workflow enforces the contract: workers report `PASS`, `ISSUES` or `BLOCKED` with evidence, and `ISSUES` lists every provable issue. A result that does not record the SHAs and method its brief names is respawned once, then recorded as a gap. A gap never counts as a pass. The verdict is `ISSUES` when anything proved a defect, `INCOMPLETE` when a slice has a gap or was blocked, else `PASS`. Present its `report` field, then name each gap.
+`writes: true` gives each worker a worktree under `.factory-worktrees/` and saves changes on a `swarm/<run>-<n>` branch. Report the branch for each saved result. If saving fails, give the recovery path. Never reuse a colliding worktree or force-remove unsaved work.
+
+Require `PASS`, `ISSUES` or `BLOCKED` with evidence. Each finding needs its own title and evidence. Require the requested SHAs and exact method string when specified. Retry an invalid record once, then mark a gap. These checks validate the record, not the truth of the worker's claims. Inspect the evidence before relying on it.
+
+Choose a winner separately from the verdict. Keep findings from every valid arm. Any finding means `ISSUES`. Otherwise any blocked worker, gap, save failure or missing or invalid judge ranking means `INCOMPLETE`. Only a complete, clean run earns `PASS`. Never invent a ranking from submission order.
 
 ## By hand
 
-Where workflows aren't available, run the same steps with the `task` tool: launch every worker in one message (background mode, at most 6 at once), with a standalone brief per worker. If a worker drops out, continue with the rest and note it. Read each terminal result, drop one that omits the named SHAs or method, and respawn that worker once. Apply the declared race rule. Don't paste raw worker output.
+Where workflows aren't available, follow the same rules with the `task` tool. Launch batches of at most six with standalone briefs. Read each terminal result. Record dropouts, apply the same retry rule and aggregate across all arms.
 
 ## Report
 

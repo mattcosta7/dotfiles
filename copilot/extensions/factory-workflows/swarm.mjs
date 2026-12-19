@@ -1,4 +1,3 @@
-import { defineWorkflow } from "@github/copilot-sdk/extension";
 import { MODELS, WORKTREE_ADD_TIMEOUT, bool, commitAll, int, obj, oneOf, repoRoot, sh, str, strList, worktreeDir } from "./lib.mjs";
 import { RULES, missingRecord, select, verdict } from "./swarm-rules.mjs";
 
@@ -14,12 +13,12 @@ const RANK_SCHEMA = obj({ ranking: { type: "array", items: obj({ label: str, rea
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-export const swarm = defineWorkflow({
+export const swarm = {
     meta: {
         name: "swarm",
         description:
             "Fan out parallel workers on slices of a task (coverage), identical briefs (race), or both, then return one report. " +
-            "Workers report PASS, ISSUES or BLOCKED with evidence; a result that doesn't record the commits and method its brief names is respawned once, then counted as a gap, and a gap never passes. " +
+            "Workers report PASS, ISSUES or BLOCKED with evidence. Retry invalid records once. All valid findings count regardless of winner; a gap never passes. " +
             "args: { task: string, slices?: string[], arms?: integer, rule?: 'first-pass'|'rank-all'|'best-of', models?: string[], shas?: string[], method?: string, rubric?: string[], agent?: string, writes?: boolean, repo?: string } " +
             "where task is the shared brief (goal, how to verify, what to report), slices partition the work, arms > 1 races that many workers per slice and requires rule, " +
             "models are assigned to arms round-robin (omit to inherit), and writes gives each worker its own worktree and branch.",
@@ -46,8 +45,10 @@ export const swarm = defineWorkflow({
     run: async (ctx) => {
         const { task } = ctx.args;
         if (!task?.trim()) throw new Error("args.task must be a non-empty string");
-        const slices = (ctx.args.slices ?? []).filter((s) => s.trim());
-        const arms = Number.isInteger(ctx.args.arms) && ctx.args.arms > 0 ? ctx.args.arms : 1;
+        const slices = (ctx.args.slices ?? []).map((s) => s.trim());
+        if (slices.includes("") || new Set(slices).size !== slices.length) throw new Error("slices must have distinct, non-empty names");
+        const arms = ctx.args.arms ?? 1;
+        if (!Number.isSafeInteger(arms) || arms < 1) throw new Error("arms must be a positive integer");
         const rule = ctx.args.rule;
         if (arms > 1 && !RULES.includes(rule)) throw new Error(`args.rule must be one of ${RULES.join(", ")} when arms > 1; declare it before spawning`);
         const models = ctx.args.models ?? [];
@@ -67,22 +68,34 @@ export const swarm = defineWorkflow({
         }
         ctx.log(`${units.length} worker(s): ${slices.length || 1} slice(s) x ${arms} arm(s)${arms > 1 ? `, rule ${rule}` : ""}`);
 
+        const base = writes ? await sh("git", ["rev-parse", "--verify", "HEAD"], root) : null;
+        if (base && base.code !== 0) throw new Error(`could not resolve HEAD: ${base.out}`);
         const worktrees = [];
         try {
-            return await fanOut();
+            return await fanOut(base?.stdout.trim());
         } finally {
-            for (const wt of worktrees) await sh("git", ["worktree", "remove", "--force", wt], root);
+            for (const u of worktrees) {
+                if (u.keep) continue;
+                const remove = await sh("git", ["worktree", "remove", u.wt], root);
+                if (remove.code !== 0) {
+                    ctx.log(`Could not remove ${u.wt} on ${u.branch}: ${remove.out}`);
+                    continue;
+                }
+                if (!u.changed) {
+                    const drop = await sh("git", ["branch", "-d", u.branch], root);
+                    if (drop.code !== 0) ctx.log(`Kept branch ${u.branch}: ${drop.out}`);
+                }
+            }
         }
 
-        async function fanOut() {
-            const base = writes ? (await sh("git", ["rev-parse", "HEAD"], root)).out.trim() : null;
+        async function fanOut(base) {
             if (writes) {
                 for (const u of units) {
                     u.wt = await worktreeDir(root, `swarm-${slug}-${u.index}`);
                     u.branch = `swarm/${slug}-${u.index}`;
                     const add = await sh("git", ["worktree", "add", "-b", u.branch, u.wt, base], root, WORKTREE_ADD_TIMEOUT);
-                    if (add.code !== 0 && !/already exists/.test(add.out)) throw new Error(`could not create worktree ${u.wt}: ${add.out}`);
-                    worktrees.push(u.wt);
+                    if (add.code !== 0) throw new Error(`could not create worktree ${u.wt}: ${add.out}`);
+                    worktrees.push(u);
                 }
             }
 
@@ -93,7 +106,7 @@ export const swarm = defineWorkflow({
                     task,
                     u.slice ? `Your slice: ${u.slice}\nCover this slice only.` : "",
                     shas.length ? `Work against exactly these commits: ${shas.join(", ")}. Put each SHA you actually used in shas.` : "",
-                    method ? `Method: ${method}\nPut the method you actually followed in method.` : "",
+                    method ? `Method: ${method}\nIf you followed this method, return the exact method string in method. Put commands and outputs in evidence. Report any deviation instead of claiming a match.` : "",
                     writes
                         ? `Work only inside ${u.wt}; it is your own copy of the repository. Do not commit, push or create branches.`
                         : `Do not modify tracked files. Put scratch files under ./.scratch/swarm-${slug}-${u.index}/ and nowhere else.`,
@@ -122,11 +135,21 @@ export const swarm = defineWorkflow({
                         result = await call(u, why);
                         why = missingRecord(result, { shas, method });
                     }
-                    if (writes && u.wt) u.changed = await commitAll(u.wt, `swarm worker ${u.index}${u.model ? ` (${u.model})` : ""}`);
                     return { ...u, result, gap: why, respawned, order: finished++ };
                 }
             );
             const done = settled.map((s, i) => s ?? { ...units[i], result: null, gap: "worker failed", respawned: false, order: Infinity });
+            for (const u of worktrees) {
+                const worker = done[u.index];
+                const status = await sh("git", ["status", "--porcelain"], u.wt);
+                if (status.code === 0 && !status.stdout) continue;
+                if (status.code === 0 && worker.result && await commitAll(u.wt, `swarm worker ${u.index}${u.model ? ` (${u.model})` : ""}`)) {
+                    u.changed = worker.changed = true;
+                } else {
+                    u.keep = true;
+                    worker.saveError = `Could not save changes. Recover them in ${u.wt} on ${u.branch}`;
+                }
+            }
 
             ctx.phase("Aggregate");
             const rubric = (ctx.args.rubric ?? []).filter((r) => r.trim());
@@ -138,26 +161,25 @@ export const swarm = defineWorkflow({
                         .join("\n\n")}\n\nReturn every label exactly once in ranking.`,
                     { agent: "Reviewer", model: MODELS.verifier, label: `rank:${group[0].index}`, schema: RANK_SCHEMA }
                 );
-                const order = (r?.ranking ?? []).map((x) => labelled.find((l) => l.label === x.label)?.u).filter(Boolean);
-                return [...new Set([...order, ...group])];
+                return r?.ranking?.map((x) => labelled.find((l) => l.label === x.label)?.u);
             };
             const selected = await select(done, { arms, rule }, ranking);
 
             ctx.phase("Report");
-            if (writes) {
-                for (const u of done) if (!u.changed) await sh("git", ["branch", "-D", u.branch], root);
-            }
             const sliceName = (s) => s ?? "(whole task)";
             const rows = done.map((u) => ({
                 slice: sliceName(u.slice),
                 arm: u.arm,
                 model: u.model ?? "inherited",
-                status: u.gap ? "GAP" : u.result.status,
-                summary: u.gap ? u.gap : u.result.summary,
+                status: u.gap || u.saveError ? "GAP" : u.result.status,
+                summary: u.gap || u.saveError || u.result.summary,
                 respawned: u.respawned,
+                ...(u.saveError ? { saveError: u.saveError } : {}),
                 ...(writes && u.changed ? { branch: u.branch } : {}),
             }));
-            const issues = selected.flatMap((s) => (s.chosen?.result.issues ?? []).map((x) => `${sliceName(s.slice)}: ${x.title}`));
+            const issues = done.filter((u) => !u.gap).flatMap((u) =>
+                u.result.issues.map((x) => `${sliceName(u.slice)} (arm ${u.arm}): ${x.title}: ${x.evidence}`)
+            );
             const gaps = selected.filter((s) => s.gap).map((s) => `${sliceName(s.slice)}: ${s.gap}`);
             const overall = verdict(selected);
             const cell = (v) => String(v).replace(/\|/g, "&#124;").replace(/\n/g, " ");
@@ -177,11 +199,11 @@ export const swarm = defineWorkflow({
                 report,
                 slices: selected.map((s) => ({
                     slice: sliceName(s.slice),
-                    status: s.gap ? "GAP" : s.chosen ? s.chosen.result.status : "NO-PASS",
+                    status: s.status,
                     chosen: s.chosen ? { arm: s.chosen.arm, model: s.chosen.model ?? "inherited", ...(s.chosen.changed ? { branch: s.chosen.branch } : {}) } : null,
                     ranking: s.ranked?.map((u) => ({ arm: u.arm, model: u.model ?? "inherited", status: u.result.status })) ?? null,
                     result: s.chosen?.result ?? null,
-                    gap: s.gap ?? s.note ?? null,
+                    gap: s.gap,
                 })),
                 rows,
                 issues,
@@ -189,4 +211,4 @@ export const swarm = defineWorkflow({
             };
         }
     },
-});
+};

@@ -186,4 +186,4 @@ const bugFix = defineWorkflow({
     },
 });
 
-await joinSession({ workflows: [interrogate, bugFix, shipCheck, arena, feature, swarm] });
+await joinSession({ workflows: [interrogate, bugFix, shipCheck, arena, feature, defineWorkflow(swarm)] });
