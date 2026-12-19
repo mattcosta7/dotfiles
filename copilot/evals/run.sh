@@ -2,14 +2,14 @@
 # Factory test suite: runs workflows and hooks headless against throwaway fixtures and checks real outcomes.
 # Usage: [REPEAT=N] sh copilot/evals/run.sh [case ...]
 # Cases: units layout cf-layout models interrogate-planted interrogate-clean bug-fix hook-force-push react-oracles
-#        react-canary (default), bug-fix-stuck ship-check-pass ship-check-fail arena feature (opt-in, slow; or "all"),
+#        react-canary (default), bug-fix-stuck ship-check-pass ship-check-fail arena feature swarm (opt-in, slow; or "all"),
 #        react react-research (opt-in model runs for the React skills; see react/README.md)
 set -u
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DEFAULT_CASES="units layout cf-layout models interrogate-planted interrogate-clean bug-fix hook-force-push react-oracles react-canary"
 CASES="${*:-$DEFAULT_CASES}"
-[ "$CASES" = all ] && CASES="$DEFAULT_CASES bug-fix-stuck ship-check-pass ship-check-fail arena feature"
+[ "$CASES" = all ] && CASES="$DEFAULT_CASES bug-fix-stuck ship-check-pass ship-check-fail arena feature swarm"
 REPEAT="${REPEAT:-1}"
 WORK="$(mktemp -d /tmp/factory-evals.XXXXXX)"
 RESULTS="$WORK/results.tsv"
@@ -204,6 +204,25 @@ case_feature() {
     fi
 }
 
+# Coverage swarm over three modules, one with a planted bug: only that slice may report ISSUES, and every result must record the commit.
+case_swarm() {
+    dir="$WORK/swarm-$RUN"
+    new_repo "$dir"
+    printf '// add(a, b) returns a + b\nexport const add = (a, b) => a + b;\n' > add.mjs
+    printf '// sub(a, b) returns a - b\nexport const sub = (a, b) => a - b;\n' > sub.mjs
+    printf '// mul(a, b) returns a * b\nexport const mul = (a, b) => a * b + (a > 2 ? 1 : 0);\n' > mul.mjs
+    git add . && commit -m "arithmetic"
+    sha=$(git rev-parse HEAD)
+    args=$(printf '{"task":"Check that the exported function in your slice does what its comment says. Run it with node against at least five inputs, including values above 2. Do not fix anything.","slices":["add.mjs","sub.mjs","mul.mjs"],"shas":["%s"],"method":"node --input-type=module -e calls, one per input"}' "$sha")
+    secs=$(run_workflow swarm "$args" "$dir/result.json")
+    got=$(node -e 'try{const r=require(process.argv[1]);console.log(r.verdict+" "+r.slices.map(s=>s.slice+"="+s.status).join(","))}catch{console.log("none")}' "$dir/result.json")
+    changed=$(git -C "$dir" status --porcelain --untracked-files=no | wc -l | tr -d ' ')
+    if [ "$got" = "ISSUES add.mjs=PASS,sub.mjs=PASS,mul.mjs=ISSUES" ] && [ "$changed" = 0 ]; then
+        record swarm PASS "$secs" "$got"
+    else record swarm FAIL "$secs" "got '$got' (wanted ISSUES with only mul.mjs failing); tracked files changed=$changed"
+    fi
+}
+
 case_layout() {
     start=$(date +%s)
     base="$WORK/layout-$RUN"
@@ -322,6 +341,7 @@ while [ "$RUN" -le "$REPEAT" ]; do
             ship-check-fail) case_ship_check ship-check-fail bad "FAIL" ;;
             arena) case_arena ;;
             feature) case_feature ;;
+            swarm) case_swarm ;;
             hook-force-push) case_hook_force_push ;;
             react-oracles) case_react_oracles ;;
             react-canary) case_react_canary ;;

@@ -41,6 +41,15 @@ Routine TypeScript guidance complements `typescript-magician` for advanced type 
 
 `maintain-verification-skill` audits those procedures as the app changes. `sharpen` improves a task brief without expanding its scope. `teach` explains a subsystem through real code and supported rationale.
 
+A second round of pstack adaptations adds:
+
+- `swarm` fans out parallel workers over slices or a model race and returns one report. It is backed by a `swarm` dynamic workflow in `copilot/extensions/factory-workflows/`, capped at 6 concurrent workers. A worker result that omits the commits or method it was given is respawned once, then counted as a gap, never as a pass.
+- `reframe` teaches the expert vocabulary for what you're building, with every citation confirmed.
+- `ketchup` catches you up on a long chat and lists every decision waiting on you.
+- `automate-me` mines recent session history to propose updates to `mattcosta7-mode` and `copilot-instructions.md`.
+- `create-formal-verification-skill` and `maintain-formal-verification-skill` generate and audit a project-local model-checking or proof skill.
+- The `playbooks` skill gains `figure-it-out`, which designs a playbook when none fits, and `eval`, which runs blinded skill and prompt evals.
+
 Request-only skills remain loadable in Copilot prompt mode. Their instructions and the mode's routing policy require an explicit request before running them.
 
 These are maintained local adaptations, not entries in `copilot/skills.lock`. `copilot/sync-skills.sh` refreshes the separately vendored skills. Attribution is in `copilot/NOTICE-pstack-LICENSE.txt`.

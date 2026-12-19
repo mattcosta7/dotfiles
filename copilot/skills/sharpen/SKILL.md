@@ -18,6 +18,6 @@ Before rewriting, identify:
 
 Then give the rewritten prompt in copyable Markdown. Preserve the user's goal, constraints, deliverable and scope. State assumptions instead of silently turning them into requirements.
 
-Leave genuine product and preference decisions open. Do not add a migration, benchmark program, review panel or new dependency merely to sound rigorous. Do not promise unavailable tools or invent evidence.
+Have the rewritten prompt ask the agent to prototype any choice an experiment can settle and recommend an option based on what it observed. Leave genuine product and preference decisions that no experiment can settle open for the user. Do not add a migration, benchmark program, review panel or new dependency merely to sound rigorous. Do not promise unavailable tools or invent evidence.
 
 Example: "Speed up this parser" becomes "Reproduce the slow case with representative input, profile the current parser, make the smallest change that preserves its outputs, and compare the same workload before and after. Report the commands, run variation and any cases not covered." It does not become a parser rewrite.

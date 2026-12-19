@@ -7,7 +7,7 @@ description: "Model a flow as explicit states, events, context, guards, and effe
 
 Adapted from pstack by Lauren Tan (MIT). See [NOTICE-pstack-LICENSE.txt](../../NOTICE-pstack-LICENSE.txt). Source: <https://github.com/cursor/plugins/blob/main/pstack/skills/statechart/SKILL.md>
 
-Upstream checks a TLA+ model with TLC and draws a Mermaid chart. This version keeps the core idea: name the states the reader cares about, write the rules that must always hold, and replay any bad path against real code. It needs no model checker. Use TLA+ only if the user asks and the tooling is already available.
+Upstream checks a TLA+ model with TLC and draws a Mermaid chart. This version keeps the core idea: name the states the reader cares about, write the rules that must always hold, and replay any bad path against real code. It needs no model checker. Use TLA+ only if the user asks and the tooling is already available. For a machine-checked model or proof (TLA+, Lean, other verifiers), use the **create-formal-verification-skill** skill.
 
 ## Model first
 

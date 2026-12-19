@@ -21,6 +21,8 @@ Review the digest directly through all three lenses. Delegate only when the reco
 - **Tooling.** Which repeated manual step should be a script, test, lint rule or type? Which tool or command failed, and why?
 - **Divergent.** What would a very different workflow have done here? Is any agent, skill or step not earning its place?
 
+Keep a finding only if it will still hold in six months and would change what a future agent does. Drop details that drift, such as SHAs, versions and counts. A skill that should have fired but didn't gets its description tuned (an activation fix), not a new rule in its body.
+
 Support each finding with conversation evidence. Separate an instruction that was missing from an existing instruction that was ignored. Do not add another rule for the latter without explaining why it will work.
 
 ## 3. Synthesize

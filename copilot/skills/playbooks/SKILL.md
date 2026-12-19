@@ -17,8 +17,10 @@ Match the task to one playbook, open its file, and copy its numbered steps verba
 | [Feature](./feature.md) | New or changed behavior. |
 | [Refactoring](./refactoring.md) | Structure changes, behavior does not. Rename, extract, inline, dedupe, move. |
 | [Prototype](./prototype.md) | A throwaway sketch to settle a design or behavior question by observing it instead of asking. |
+| [Eval](./eval.md) | Evaluating a skill, prompt, or instruction change with blinded, controlled runs. |
+| [Figure it out](./figure-it-out.md) | No other playbook fits: a large migration, ambitious multi-part change, or work reviewed after stepping away. |
 
-If no playbook fits, write a short bespoke one in the same shape (numbered steps, each ending in something checkable) and say that you did.
+If no playbook fits, follow [Figure it out](./figure-it-out.md), which designs a bespoke one in the same shape (numbered steps, each ending in something checkable). Say that you did.
 
 ## Every playbook ends the same way
 

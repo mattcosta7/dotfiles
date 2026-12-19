@@ -1,5 +1,6 @@
 import { defineWorkflow, joinSession } from "@github/copilot-sdk/extension";
 import { arena } from "./arena.mjs";
+import { swarm } from "./swarm.mjs";
 import { feature } from "./feature.mjs";
 import { MODELS, REVIEW_SCHEMA, bool, obj, runInterrogation, str, strList } from "./lib.mjs";
 import { shipCheck } from "./ship-check.mjs";
@@ -185,4 +186,4 @@ const bugFix = defineWorkflow({
     },
 });
 
-await joinSession({ workflows: [interrogate, bugFix, shipCheck, arena, feature] });
+await joinSession({ workflows: [interrogate, bugFix, shipCheck, arena, feature, swarm] });
