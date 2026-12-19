@@ -19,11 +19,12 @@ Use `umask 077` and `review-cycle/<opaque-request-id>/v<N>/` under the private s
 
 ## Find the exchanges
 
-Default to `github/github` and `github/github-ui` unless overridden. Get the writer's login with `gh api user --jq .login`. In Bash, set `repo` to one owner/repo and `who` to a verified login. For each repo:
+Default to `github/github` and `github/github-ui` unless overridden. Get the writer's login with `gh api user --jq .login`. Check `gh api rate_limit --jq '.resources | {core,search,graphql}'` before collection and between batches. Pace requests against remaining calls and reset times. Respect `Retry-After`. If blocked, record the affected months, directions and resume query as gaps.
 
-- Search `selector="author:$who"` for the writer and subject. Check the subject's replies on the writer's work and vice versa.
-- For self also run `selector="commenter:$who"` and `selector="is:pr reviewed-by:$who"` for work on others' items.
-- For team updates use `selector="is:issue weekly in:title"` and the team's own terms, especially for self and managers. Follow linked issues.
+In Bash, set `repo` to a verified owner/repo and `who` to a verified login. Search each distinct selector once per repo and time slice across all relevant requests:
+
+- **Inventory only.** Run `selector="author:$who"` once per distinct login including the writer. For self also inventory `selector="commenter:$who"` and `selector="is:pr reviewed-by:$who"` for the writer. Find team updates with `selector="is:issue weekly in:title"` and team terms, especially for self and managers.
+- **Interaction candidates.** Set `a` to the writer login and `b` to the peer or manager login. Run `selector="author:$a commenter:$b"` and `selector="is:pr author:$a reviewed-by:$b"` separately. Swap `a` and `b` and repeat. Take the union of all four searches, not the intersection. Keep each match's direction.
 
 Search by **last update**, not creation. Set `span` to each month's inclusive UTC range (`YYYY-MM-DD..YYYY-MM-DD`) from the first covered UTC day **through collection today**. Later activity can move an older item past the review cutoff. Run the probe first, then fetch safe slices:
 
@@ -33,24 +34,39 @@ q="repo:$repo $selector updated:$span"
 gh api -X GET search/issues -f q="$q" -F per_page=1 --jq '[.total_count,.incomplete_results]'
 ```
 
-If incomplete or at least 1,000 hits, bisect the span down to days, then timestamps. Retry failed slices within rate limits. Mark unresolved slices incomplete. For each safe slice:
+If incomplete or at least 1,000 hits, bisect the span down to days, then timestamps. Retry failed slices within rate limits. Mark unresolved slices incomplete. Skip complete slices with zero hits. For each remaining safe slice:
 
 ```bash
 gh api -X GET search/issues -f q="$q" -F per_page=100 --paginate --slurp |
   jq -e '{partial:any(.[]; .incomplete_results), expected:.[0].total_count,
-          items:([.[].items[] | {number, author:.user.login, html_url, created_at,
-                  closed_at, pr:has("pull_request")}] | unique_by(.number))}'
+          items:([.[].items[] | {number, title, author:.user.login, html_url, created_at,
+                  state, closed_at, pr:has("pull_request"), merged_at:.pull_request.merged_at}] | unique_by(.number))}'
 ```
 
-Recheck partial pages or counts that disagree. Union by repo and number, including supplied items. For each `n` verify the author and body with `gh api "repos/$repo/issues/$n"` for issues or `gh api "repos/$repo/pulls/$n"` for PRs. Use `merged_at` to separate work merged in the window from exploration, closed unmerged PRs and later merges. Don't equate merge with rollout.
+Recheck partial pages or counts that disagree. Shortlist stories from metadata, supplied references and linked issues. Fetch bodies and threads **only** for interaction candidates and shortlisted stories, never the whole inventory. Deduplicate by repo and number `n`. Verify the author and `merged_at` before claiming a merge. Separate in-window merges from exploration, closed unmerged PRs and later merges. Don't equate merge with rollout.
 
-Set `lo` and `hi` to UTC ISO seconds ending in `Z` for local start midnight and midnight **after** the last day. Run the first call for issues and PRs, the last two only for PRs:
+Set `cache` to a fresh private session directory for this run only. Reuse raw GitHub responses across requests, never notes, evidence files or drafts. Fetch each endpoint serially. Only cache complete responses. For the body set `endpoint="issues/$n"` or `endpoint="pulls/$n"` and call `fetch`.
+
+```bash
+fetch() {
+  local file="${cache:?}/$repo/$endpoint"
+  mkdir -p "${file%/*}" || return 1
+  if [[ ! -f "$file.json" ]]; then
+    gh api --paginate "repos/$repo/$endpoint?per_page=100" > "$file.part" &&
+      mv "$file.part" "$file.json" || return 1
+  fi
+  cat "$file.json"
+}
+```
+
+Filter each request independently. Set `actors` to a JSON array of lowercase logins for this exchange only. Set `lo` and `hi` to UTC ISO seconds ending in `Z` for local start midnight and midnight **after** the last day. Run the first call for issues and PRs, the last two only for PRs:
 
 ```bash
 events() {
-  gh api --paginate "repos/$repo/$endpoint?per_page=100" |
-    jq -c --arg lo "$lo" --arg hi "$hi" '.[] |
+  fetch | jq -c --arg lo "$lo" --arg hi "$hi" --argjson actors "$actors" '.[] |
       (.submitted_at // .created_at) as $at | select($at >= $lo and $at < $hi) |
+      (.user.login // "" | ascii_downcase) as $actor |
+      select(.user.type != "Bot" and ($actors | index($actor)) != null) |
       {at:$at, id, html_url, actor:.user.login, type:.user.type, body, state, path, in_reply_to_id}'
 }
 endpoint="issues/$n/comments"; events
