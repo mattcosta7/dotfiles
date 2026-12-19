@@ -1,6 +1,6 @@
 ---
 name: arena
-description: Run N parallel attempts at the same task on different models, pick the best base, and graft the strongest parts of the others into it. Use for /arena, "arena this", or when one attempt at a non-trivial design or implementation would lock in the wrong shape.
+description: Run N parallel attempts at the same task on different models, pick the best base, and graft the strongest parts of the others into it. Use only when requested, such as /arena, "arena this", or asking to race several attempts at one task. Costs several models and worktrees.
 argument-hint: The task to run in the arena
 ---
 

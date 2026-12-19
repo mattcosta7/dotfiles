@@ -1,6 +1,6 @@
 ---
 name: reframe
-description: Use for /reframe, "what's this called", "give me the vocabulary for this", or requests to name a technical pattern, even a single term. Explain the terms in the user's own context.
+description: Name the technical pattern behind what the user describes and teach its vocabulary. Use for /reframe, "what's this called", "give me the vocabulary for this", or requests to name a technical pattern, even a single term. Explain the terms in the user's own context.
 ---
 
 # Reframe

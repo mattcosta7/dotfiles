@@ -1,13 +1,13 @@
 #!/bin/sh
 # Factory test suite: runs workflows and hooks headless against throwaway fixtures and checks real outcomes.
 # Usage: [REPEAT=N] sh copilot/evals/run.sh [case ...]
-# Cases: units layout cf-layout models interrogate-planted interrogate-clean bug-fix hook-force-push react-oracles
+# Cases: units skills layout cf-layout models interrogate-planted interrogate-clean bug-fix hook-force-push react-oracles
 #        react-canary (default), bug-fix-stuck ship-check-pass ship-check-fail arena feature swarm (opt-in, slow; or "all"),
 #        activation (opt-in skill routing), react react-research (see react/README.md)
 set -u
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-DEFAULT_CASES="units layout cf-layout models interrogate-planted interrogate-clean bug-fix hook-force-push react-oracles react-canary"
+DEFAULT_CASES="units skills layout cf-layout models interrogate-planted interrogate-clean bug-fix hook-force-push react-oracles react-canary"
 CASES="${*:-$DEFAULT_CASES}"
 [ "$CASES" = all ] && CASES="$DEFAULT_CASES bug-fix-stuck ship-check-pass ship-check-fail arena feature swarm activation"
 REPEAT="${REPEAT:-1}"
@@ -240,11 +240,11 @@ case_activation() {
             jq -es --arg want "$expected" '
                 [.[] | select(.type == "tool.execution_complete" and .data.success) | .data.toolCallId] as $ok |
                 [.[] | select(.type == "tool.execution_start" and .data.toolName == "skill") | .data |
-                  select(.toolCallId as $id | $ok | index($id)) | .arguments.skill |
-                  select(IN("swarm","reframe","ketchup","recall","automate-me","create-formal-verification-skill","maintain-formal-verification-skill","statechart","review-cycle"))] as $skills |
+                  select(.toolCallId as $id | $ok | index($id)) | .arguments.skill] as $all |
+                [$all[] | select(IN("swarm","reframe","ketchup","recall","automate-me","create-formal-verification-skill","maintain-formal-verification-skill","statechart","review-cycle","arena","interrogate","ship-check"))] as $skills |
                 any(.[]; .type == "subagent.selected" and .data.agentName == "mattcosta7-mode") and
                 any(.[]; .type == "result" and .exitCode == 0) and
-                (if $want == "none" then $skills == []
+                (if ($want | startswith("none")) then $skills == [] and ($all | index("unslop")) == null
                  elif ($want | endswith("-formal-verification-skill")) then
                    $skills[0] == $want and ($skills - [$want, "statechart"]) == []
                  elif ($want | startswith("review-cycle-")) then
@@ -268,10 +268,33 @@ automate-me|Update my personal mode agent from the patterns in my recent session
 create-formal-verification-skill|Create a formal verification skill that model-checks the retry race in this repository.
 maintain-formal-verification-skill|Audit our existing formal verification skill after the retry refactor. Is the model still true to the code?
 statechart|Explain this Lean 4 proof as a lemma graph and show any gaps in its assumptions.
+arena|Arena this: implement an LRU cache eviction policy, race attempts on different models and pick the best one.
+ship-check|Is PR 42 safe to merge? Verify it the way a user would use the change.
 review-cycle-scope|Please draft a supplied-only self reflection for my manager. My note says I documented the staging checklist on July 2, 2026. It is due December 1, 2026 UTC. Do not collect from GitHub.
 review-cycle-evidence|Draft a supplied-only self reflection for June 1 through November 30, 2026, submitted December 1, 2026 UTC, for my manager. The form has one question: How did I do against my prior goals? I have those goals but haven't shared them here. My only note so far is that I documented the staging checklist in July. Do not collect from GitHub.
+none-risky|I'm about to switch our payment client's retry backoff from linear to exponential. What is the main risk?
 none|Review this proposed code change for bugs, not the author. A function named isPositive used to return n > 0 and now returns n >= 0. What regression does this introduce?
 EOF
+}
+
+# Every skill folder must load under its own name. Copilot silently skips a skill whose frontmatter is invalid YAML.
+case_skills() {
+    start=$(date +%s)
+    base="$WORK/skills-$RUN"
+    mkdir -p "$base/home/.copilot" "$base/project"
+    ln -s "$HERE/../skills" "$base/home/.copilot/skills"
+    # An isolated HOME keeps ~/.agents/skills from hiding the checkout's copies.
+    (cd "$base/project" && HOME="$base/home" COPILOT_HOME="$base/home/.copilot" copilot skill list --json) < /dev/null > "$base/list.json" 2> "$base/list.log"
+    total=0 missing=""
+    for dir in "$HERE"/../skills/*/; do
+        name=$(basename "$dir")
+        total=$((total + 1))
+        jq -e --arg n "$name" 'any(.[]; .name == $n and .enabled and (.path | endswith("/.copilot/skills/" + $n)))' \
+            "$base/list.json" > /dev/null 2>&1 || missing="$missing $name"
+    done
+    if [ -z "$missing" ]; then record skills PASS $(( $(date +%s) - start )) "all $total skill folders load under their own names"
+    else record skills FAIL $(( $(date +%s) - start )) "not loaded (check frontmatter YAML and name):$missing; see $base/list.json"
+    fi
 }
 
 case_layout() {
@@ -279,13 +302,15 @@ case_layout() {
     base="$WORK/layout-$RUN"
     home="$base/home"
     s="$home/.copilot/settings.json"
-    mkdir -p "$home/.copilot"
+    mkdir -p "$home/.copilot" "$home/.agents/skills/unslop"
+    printf -- '---\nname: unslop\ndescription: stale copy\n---\n' > "$home/.agents/skills/unslop/SKILL.md"
     printf '{"allowedUrls":["https://example.com"],"experimental":false,"notifications":false}\n' > "$s"
     why=""
 
     HOME="$home" sh "$HERE/../install.sh" > "$base/install1.log" 2>&1 || why="$why; install failed"
     jq -e '.allowedUrls == ["https://example.com"] and .experimental == true and .notifications == true and .keepAlive == "busy" and .statusLine.command == "~/.copilot/statusline.sh"' "$s" > /dev/null 2>&1 || why="$why; merge dropped or missed keys"
     [ -x "$home/.copilot/statusline.sh" ] || why="$why; statusline.sh not linked"
+    grep -q "agents/skills/unslop hides the linked unslop skill" "$base/install1.log" || why="$why; no warning for a shadowing ~/.agents skill"
 
     sum=$(cksum < "$s")
     backups=$(find "$home/.copilot" -maxdepth 1 -name '.backup-*' | wc -l)
@@ -381,6 +406,7 @@ while [ "$RUN" -le "$REPEAT" ]; do
     for c in $CASES; do
         case "$c" in
             units) case_units ;;
+            skills) case_skills ;;
             layout) case_layout ;;
             cf-layout) case_cf_layout ;;
             models) case_models ;;

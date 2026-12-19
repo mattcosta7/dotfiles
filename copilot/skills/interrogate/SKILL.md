@@ -1,6 +1,6 @@
 ---
 name: interrogate
-description: Adversarial multi-model review where only findings proven by a run survive. Use for /interrogate, "tear this apart", "stress test this", "find blind spots", or before finishing a contested or risky change.
+description: Adversarial multi-model review where only findings proven by a run survive. Use only when requested, such as /interrogate, "tear this apart", "stress test this" or "find blind spots". Costs several models.
 argument-hint: What to interrogate (defaults to the uncommitted changes plus the branch diff)
 ---
 

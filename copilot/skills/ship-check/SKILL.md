@@ -1,6 +1,6 @@
 ---
 name: ship-check
-description: Independent pre-merge verification of a PR's exact head commit, run the way a user would use the change. Gives a PASS, PASS+NOTES or FAIL verdict. Use for /ship-check, "is this safe to merge", or before merging anything that matters.
+description: Independent pre-merge verification of a PR's exact head commit, run the way a user would use the change. Gives a PASS, PASS+NOTES or FAIL verdict. Use only when requested, such as /ship-check, "ship check this PR" or "is this safe to merge".
 argument-hint: "[PR number or URL]"
 ---
 
