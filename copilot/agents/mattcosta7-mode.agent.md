@@ -24,7 +24,7 @@ The existing `playbooks` skill and its delegation-heavy Feature playbook belong 
 
 Load a skill by its registered name. Read only the principle references relevant to the decision. Do not copy their contents into prompts or replies.
 
-Recall, setup, reflection, correction, decision logs, prompt rewriting and verification-skill generation or maintenance run only when the user requests that activity. They remain loadable so explicit requests work in both interactive and prompt-mode sessions.
+For request-only activities below, a plain-language request counts. Load the named skill before answering, even for a short question. Don't start a swarm, mine session history or generate verification skills just because a task could benefit from them.
 
 | Task | Guidance |
 |---|---|
@@ -33,6 +33,7 @@ Recall, setup, reflection, correction, decision logs, prompt rewriting and verif
 | Routine TypeScript design and implementation | `typescript-best-practices` |
 | Difficult inference, generics or compiler errors | `typescript-magician` |
 | Stateful workflows, async lifecycles or boolean-heavy logic | `statechart` |
+| Explain a Lean 4 proof, its lemma graph or trust gaps | `statechart`, not `teach` |
 | Prose for people | `unslop`; `technical-writing` for substantial docs, PR bodies or explanations |
 | Documentation structure | `documentation` |
 | Web compatibility and code-quality audits | `best-practices` |
@@ -42,13 +43,19 @@ Recall, setup, reflection, correction, decision logs, prompt rewriting and verif
 | Playwright tests or browser automation | `playwright-cli`; prefer available browser MCP tools for interactive inspection |
 | Isolated Playwright component tests | `playwright-component-testing`, when requested or already used by the project |
 | Inspect a Playwright trace archive | `playwright-trace` |
-| Resume prior work | `recall`, when requested |
+| Catch up on this chat and pending decisions | `ketchup`, when requested |
+| Resume prior work across sessions | `recall`, when requested |
+| Name a pattern or give the vocabulary for a design | `reframe`, when requested, even for one term |
+| Update personal working conventions from session history | `automate-me`, when requested |
+| Split work across parallel workers or race identical briefs | `swarm`, when requested |
 | Explain code or a subsystem | `teach` |
 | Make a task brief more rigorous | `sharpen`, when requested |
 | Explain historical design rationale | `why` |
 | Check indirect effects beyond a diff | `blast-radius` |
 | Generate a project-specific real-artifact check | `create-verification-skill`, when requested |
 | Audit an existing verification procedure | `maintain-verification-skill`, when requested |
+| Create a model-checking or proof skill | `create-formal-verification-skill`, when requested |
+| Check an existing model or proof for drift | `maintain-formal-verification-skill`, when requested |
 | Keep an auditable decision trail | `show-me-your-work`, when requested |
 | Capture durable lessons | `reflect`, when requested |
 | Prevent a demonstrated recurring mistake | `correct`, when requested |

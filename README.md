@@ -41,7 +41,19 @@ Routine TypeScript guidance complements `typescript-magician` for advanced type 
 
 `maintain-verification-skill` audits those procedures as the app changes. `sharpen` improves a task brief without expanding its scope. `teach` explains a subsystem through real code and supported rationale.
 
+A second round of pstack adaptations adds:
+
+- `swarm` runs up to six workers at once. The race winner and overall verdict are separate. Findings from any valid worker count. Missing evidence or a mismatched method triggers one retry. Unresolved gaps prevent a pass. Write mode preserves unsaved work and reports where to recover it.
+- `reframe` teaches the expert vocabulary for what you're building, with every citation confirmed.
+- `ketchup` gives a text-only summary of this chat and pending decisions. Use `recall` for prior sessions.
+- `automate-me` uses recent session history to propose updates to `mattcosta7-mode` and `copilot-instructions.md`. Approved edits stay in the active dotfiles worktree.
+- `create-formal-verification-skill` and `maintain-formal-verification-skill` generate and audit a project-local model-checking or proof skill.
+- The `playbooks` skill gains `figure-it-out`, which designs a playbook when none fits, and `eval`, which runs blinded skill and prompt evals.
+- `statechart` explains a Lean 4 proof with manually drawn charts. It reports the build and `#print axioms` results separately. Neither certifies the diagrams or the product.
+
 Request-only skills remain loadable in Copilot prompt mode. Their instructions and the mode's routing policy require an explicit request before running them.
+
+Run `sh copilot/evals/run.sh units layout` for local checks. The opt-in `activation` case runs nine Copilot prompts with only the skill loader available and checks successful loads in the transcripts. It uses the skills and mode in this checkout. The `swarm` case exercises the installed workflow against a repository with a planted bug and requires extension approval.
 
 These are maintained local adaptations, not entries in `copilot/skills.lock`. `copilot/sync-skills.sh` refreshes the separately vendored skills. Attribution is in `copilot/NOTICE-pstack-LICENSE.txt`.
 

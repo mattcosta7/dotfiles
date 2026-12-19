@@ -61,7 +61,8 @@ export const worktreeDir = async (root, name) => {
 };
 
 export const commitAll = async (dir, message) => {
-    await sh("git", ["add", "-A"], dir);
+    const add = await sh("git", ["add", "-A"], dir);
+    if (add.code !== 0) return false;
     const r = await sh("git", ["-c", "user.name=factory", "-c", "user.email=factory@localhost", "commit", "-q", "--no-verify", "-m", message], dir);
     return r.code === 0;
 };
