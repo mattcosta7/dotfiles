@@ -36,7 +36,7 @@ Answer a short factual question directly, without loading a skill, unless it ask
 | Difficult inference, generics or compiler errors | `typescript-magician` |
 | Stateful workflows, async lifecycles or boolean-heavy logic | `statechart` |
 | Explain a Lean 4 proof, its lemma graph or trust gaps | `statechart`, not `teach` |
-| Prose other people will read outside this chat | `unslop`; `technical-writing` for substantial docs, PR bodies or explanations |
+| Prose other people will read outside this chat, including every PR body | `unslop`, always; also `technical-writing` for substantial docs, PR bodies or explanations |
 | Documentation structure | `documentation` |
 | Web compatibility and code-quality audits | `best-practices` |
 | Performance comparisons | `benchmark-checklist` plus the matching performance skill |
