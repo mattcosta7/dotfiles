@@ -53,9 +53,13 @@ A second round of pstack adaptations adds:
 
 Request-only skills remain loadable in Copilot prompt mode. Their instructions and the mode's routing policy require an explicit request before running them.
 
-Run `sh copilot/evals/run.sh units layout` for local checks. The opt-in `activation` case runs nine Copilot prompts with only the skill loader available and checks successful loads in the transcripts. It uses the skills and mode in this checkout. The `swarm` case exercises the installed workflow against a repository with a planted bug and requires extension approval.
+Run `sh copilot/evals/run.sh units layout` for local checks. The opt-in `activation` case runs Copilot prompts with only the skill loader available. It checks successful loads and whether review-cycle requests missing input when the question form is unavailable. It uses the skills and mode in this checkout. The `swarm` case exercises the installed workflow against a repository with a planted bug and requires extension approval.
 
 These are maintained local adaptations, not entries in `copilot/skills.lock`. `copilot/sync-skills.sh` refreshes the separately vendored skills. Attribution is in `copilot/NOTICE-pstack-LICENSE.txt`.
+
+[`/review-cycle`](copilot/skills/review-cycle/SKILL.md) drafts private self, peer and manager feedback only on request. It asks about consequential scope gaps and missing evidence for required answers instead of guessing. `./copilot/install.sh` links the whole skills directory along with the other Copilot settings. If already linked, start a fresh session and check `/skills`. GitHub collection uses authenticated `gh` and `jq`.
+
+Example: `/review-cycle both. Use my attached previous reflection through the end of last year and today's submission date for self. Cover the last six months for Kit (@kit-example) and my manager Sol (@sol-example). Use example/widgets and my attached notes.`
 
 `react-expert` is adapted from the React team's skill in [reactjs/react.dev](https://github.com/reactjs/react.dev/blob/c3c956bef083142ea94dd04068b389195db98dad/.claude/skills/react-expert/SKILL.md) (CC BY 4.0; license in `copilot/NOTICE-react-dev-LICENSE.txt`, changes listed in the skill). It researches React's tests, source, feature flags and PRs at the tag for the project's installed React, keeps its clone in `~/.cache/react-expert`, and measures runtime behavior before answering. Invoke it explicitly. Like the pstack skills, it is a local adaptation outside `copilot/skills.lock`.
 
