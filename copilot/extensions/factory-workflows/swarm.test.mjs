@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { swarm } from "./swarm.mjs";
@@ -69,7 +69,9 @@ function fixture(t) {
     git("init", "-q", "-b", "main");
     git("config", "commit.gpgSign", "false");
     git("config", "core.hooksPath", join(repo, ".git/hooks"));
-    git("-c", "user.name=fixture", "-c", "user.email=fixture@localhost", "commit", "--no-gpg-sign", "--allow-empty", "-qm", "base");
+    writeFileSync(join(repo, "input.txt"), "base");
+    git("add", "input.txt");
+    git("-c", "user.name=fixture", "-c", "user.email=fixture@localhost", "commit", "--no-gpg-sign", "-qm", "base");
     const wt = join(repo, ".factory-worktrees/swarm-fixture-0");
     return { repo, git, wt, file: join(wt, "sum.txt") };
 }
@@ -93,6 +95,46 @@ test("a colliding worktree is neither used nor cleaned up", async (t) => {
     await assert.rejects(run({ writes: true, repo }, () => assert.fail("worker started")), /could not create worktree/);
     assert.equal(readFileSync(file, "utf8"), "keep");
     assert.equal(git("branch", "--list", "swarm/*"), "");
+});
+
+test("a rejected post-checkout hook leaves neither the worker branch nor its checkout", async (t) => {
+    const { repo, git, wt } = fixture(t);
+    writeFileSync(join(repo, ".git/hooks/post-checkout"), '#!/bin/sh\ncase "$1" in *[!0]*) exit 1 ;; esac\n', { mode: 0o755 });
+    await assert.rejects(run({ writes: true, repo }, () => assert.fail("worker started")), /could not (create|check out) branch/);
+    assert.equal(git("branch", "--list", "swarm/*"), "");
+    assert.equal(existsSync(wt), false);
+    assert.equal(git("worktree", "list", "--porcelain").match(/^worktree /gm).length, 1);
+});
+
+for (const collision of ["branch", "directory"]) {
+    test(`second-worker ${collision} collision rolls back only owned resources`, async (t) => {
+        const { repo, git, wt } = fixture(t);
+        const other = join(repo, ".factory-worktrees/swarm-fixture-1");
+        if (collision === "branch") git("branch", "swarm/fixture-1");
+        else {
+            mkdirSync(other, { recursive: true });
+            writeFileSync(join(other, "mine"), "keep");
+        }
+        const before = git("show-ref", "--heads");
+        await assert.rejects(run({ writes: true, repo, slices: ["a", "b"] }, () => assert.fail("worker started")), /could not create/);
+        assert.equal(git("show-ref", "--heads"), before);
+        assert.equal(existsSync(wt), false);
+        if (collision === "directory") assert.equal(readFileSync(join(other, "mine"), "utf8"), "keep");
+        else assert.equal(existsSync(other), false);
+    });
+}
+
+test("a worker detaching HEAD keeps its draft and recovery path", async (t) => {
+    const { repo, git, wt, file } = fixture(t);
+    const result = await run({ writes: true, repo }, () => {
+        assert.equal(readFileSync(join(wt, "input.txt"), "utf8"), "base");
+        git("-C", wt, "switch", "-q", "--detach");
+        writeFileSync(file, "draft");
+        return pass;
+    });
+    assert.equal(result.verdict, "INCOMPLETE");
+    assert.ok(result.report.includes(wt));
+    assert.equal(readFileSync(file, "utf8"), "draft");
 });
 
 test("cleanup keeps committed output but removes clean worktrees and empty branches", async (t) => {

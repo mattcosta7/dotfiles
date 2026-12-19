@@ -79,12 +79,14 @@ export const swarm = {
         } finally {
             for (const u of worktrees) {
                 if (u.keep) continue;
-                const remove = await sh("git", ["worktree", "remove", u.wt], root);
-                if (remove.code !== 0) {
-                    ctx.log(`Could not remove ${u.wt} on ${u.branch}: ${remove.out}`);
-                    continue;
+                if (u.wt) {
+                    const remove = await sh("git", ["worktree", "remove", u.wt], root);
+                    if (remove.code !== 0) {
+                        ctx.log(`Could not remove ${u.wt} on ${u.branch}: ${remove.out}`);
+                        continue;
+                    }
                 }
-                if (u.branch && !u.changed) {
+                if (!u.changed) {
                     const drop = await sh("git", ["branch", "-d", u.branch], root);
                     if (drop.code !== 0) ctx.log(`Kept branch ${u.branch}: ${drop.out}`);
                 }
@@ -94,16 +96,19 @@ export const swarm = {
         async function fanOut(base) {
             if (writes) {
                 for (const u of units) {
-                    u.wt = await worktreeDir(root, `swarm-${slug}-${u.index}`);
-                    if (lstatSync(u.wt, { throwIfNoEntry: false })) throw new Error(`could not create worktree ${u.wt}: path already exists`);
-                    // Git's worktree add -b can create a branch even when checkout fails.
-                    const add = await sh("git", ["worktree", "add", "--detach", u.wt, base], root, WORKTREE_ADD_TIMEOUT);
-                    if (add.code !== 0) throw new Error(`could not create worktree ${u.wt}: ${add.out}`);
-                    worktrees.push(u);
+                    const wt = await worktreeDir(root, `swarm-${slug}-${u.index}`);
+                    if (lstatSync(wt, { throwIfNoEntry: false })) throw new Error(`could not create worktree ${wt}: path already exists`);
+                    // Record ownership before checkout: a post-checkout hook can fail after Git creates both resources.
                     const branch = `swarm/${slug}-${u.index}`;
-                    const create = await sh("git", ["switch", "-c", branch], u.wt);
+                    const create = await sh("git", ["branch", "--no-track", branch, base], root);
                     if (create.code !== 0) throw new Error(`could not create branch ${branch}: ${create.out}`);
                     u.branch = branch;
+                    worktrees.push(u);
+                    const add = await sh("git", ["worktree", "add", "--detach", "--no-checkout", wt, base], root, WORKTREE_ADD_TIMEOUT);
+                    if (add.code !== 0) throw new Error(`could not create worktree ${wt}: ${add.out}`);
+                    u.wt = wt;
+                    const checkout = await sh("git", ["switch", "--no-guess", branch], wt, WORKTREE_ADD_TIMEOUT);
+                    if (checkout.code !== 0) throw new Error(`could not check out branch ${branch} in ${wt}: ${checkout.out}`);
                 }
             }
 
