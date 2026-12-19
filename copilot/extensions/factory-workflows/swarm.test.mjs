@@ -97,13 +97,34 @@ test("a colliding worktree is neither used nor cleaned up", async (t) => {
     assert.equal(git("branch", "--list", "swarm/*"), "");
 });
 
-test("a rejected post-checkout hook leaves neither the worker branch nor its checkout", async (t) => {
+test("a required filter failing mid-checkout leaves no partial worktree or branch", async (t) => {
     const { repo, git, wt } = fixture(t);
-    writeFileSync(join(repo, ".git/hooks/post-checkout"), '#!/bin/sh\ncase "$1" in *[!0]*) exit 1 ;; esac\n', { mode: 0o755 });
-    await assert.rejects(run({ writes: true, repo }, () => assert.fail("worker started")), /could not (create|check out) branch/);
+    writeFileSync(join(repo, ".gitattributes"), "input.txt filter=strict\n");
+    git("add", ".gitattributes");
+    git("-c", "user.name=fixture", "-c", "user.email=fixture@localhost", "commit", "-qm", "require filter");
+    git("config", "filter.strict.smudge", "false");
+    git("config", "filter.strict.required", "true");
+    await assert.rejects(run({ writes: true, repo }, () => assert.fail("worker started")), /filter/);
     assert.equal(git("branch", "--list", "swarm/*"), "");
     assert.equal(existsSync(wt), false);
     assert.equal(git("worktree", "list", "--porcelain").match(/^worktree /gm).length, 1);
+});
+
+test("a rejected post-checkout hook leaves neither the worker branch nor its checkout", async (t) => {
+    const { repo, git, wt } = fixture(t);
+    writeFileSync(join(repo, ".git/hooks/post-checkout"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    await assert.rejects(run({ writes: true, repo }, () => assert.fail("worker started")), /could not check out branch/);
+    assert.equal(git("branch", "--list", "swarm/*"), "");
+    assert.equal(existsSync(wt), false);
+    assert.equal(git("worktree", "list", "--porcelain").match(/^worktree /gm).length, 1);
+});
+
+test("a rejected checkout hook's unsaved output is preserved", async (t) => {
+    const { repo, git, file } = fixture(t);
+    writeFileSync(join(repo, ".git/hooks/post-checkout"), "#!/bin/sh\necho keep > sum.txt\nexit 1\n", { mode: 0o755 });
+    await assert.rejects(run({ writes: true, repo }, () => assert.fail("worker started")), /could not check out branch/);
+    assert.equal(readFileSync(file, "utf8"), "keep\n");
+    assert.equal(git("worktree", "list", "--porcelain").match(/^worktree /gm).length, 2);
 });
 
 for (const collision of ["branch", "directory"]) {
